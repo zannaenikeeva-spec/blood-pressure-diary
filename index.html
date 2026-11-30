@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f7a6d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Давление">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Дневник артериального давления: запись голосом, календарь, аналитика, таблица для врача">
+
+<title>Дневник давления</title>
+<style>
+:root{--bg:#f5f2ec;--card:#fff;--ink:#1d2b30;--mute:#5d6b70;--line:#e3ddd2;--brand:#1f7a6d;--brandd:#165d53;--brandl:#e3f1ee;
+--good:#2e8b57;--mild:#b87a00;--high:#d65a1f;--crit:#bf2430;--low:#3a76bd}
+*{box-sizing:border-box}
+html{font-size:calc(18px * var(--fs,1.1))}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.35;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+header{max-width:980px;margin:0 auto;padding:14px 16px 4px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{margin:0;font-size:1.35rem}
+#sub{color:var(--mute);font-size:.85rem}
+#gear{border:0;background:#fff;border-radius:50%;width:48px;height:48px;font-size:1.4rem;box-shadow:0 1px 4px #0002;cursor:pointer}
+main{max-width:980px;margin:0 auto;padding:8px 16px 130px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 1px 4px #0001}
+.card h2{margin:0 0 6px;font-size:1.25rem}
+.card h3{margin:14px 0 8px;font-size:1rem}
+.hint{color:var(--mute);font-size:.85rem;margin-top:6px}
+.empty{color:var(--mute);text-align:center;padding:18px 0}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;max-width:190px;min-width:0;border:0;background:transparent;border-radius:16px;padding:8px 2px;font-size:.72rem;color:var(--mute);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px}
+nav button b{font-size:1.5rem;font-weight:400;line-height:1}
+nav button.on{background:var(--brandl);color:var(--brandd);font-weight:700}
+.mic{width:100%;min-height:76px;border-radius:22px;border:3px solid var(--brand);background:var(--brandl);color:var(--brandd);font-size:1.2rem;font-weight:700;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer}
+.mic.live{background:#fdeaea;border-color:var(--crit);color:var(--crit);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px #bf243022}}
+.heard{margin-top:10px;background:#f1f6f5;border-radius:14px;padding:10px 12px;font-size:.95rem}
+.heard i{color:var(--mute)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.num{background:#fbfaf7;border:2px solid var(--line);border-radius:18px;padding:10px}
+.num.flash{border-color:var(--brand);background:var(--brandl)}
+.num label{display:block;text-align:center;font-weight:700;font-size:.95rem}
+.num label small{display:block;font-weight:400;color:var(--mute);font-size:.72rem}
+.stp{display:flex;align-items:center;gap:6px;margin-top:6px}
+.stp input{width:100%;min-width:0;text-align:center;font-size:2.4rem;font-weight:800;border:0;background:transparent;padding:0;outline:none}
+.stp input::placeholder{color:#c9c3b8}
+.pm{flex:none;width:58px;height:58px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:2rem;line-height:1;cursor:pointer;touch-action:manipulation;user-select:none}
+.pm:active{background:var(--brandd)}
+.unit{text-align:center;color:var(--mute);font-size:.75rem}
+.live{margin-top:12px;border-radius:14px;padding:10px 14px;font-weight:700;display:none}
+.live.show{display:block}
+.lv-good{background:#e4f3ea;color:var(--good)}.lv-mild{background:#fcf1d6;color:var(--mild)}.lv-high{background:#fde6da;color:var(--high)}.lv-crit{background:#fbe0e2;color:var(--crit)}.lv-low{background:#e1ecf8;color:var(--low)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:10px 14px;min-height:48px;font-size:.95rem;cursor:pointer;touch-action:manipulation}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+.chip.add{border-style:dashed;color:var(--brandd)}
+textarea,.field{width:100%;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;font-size:1rem}
+textarea{min-height:84px;resize:vertical}
+.rowflex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:18px;min-height:56px;padding:0 20px;font-weight:700;font-size:1.05rem;cursor:pointer;background:var(--brand);color:#fff;touch-action:manipulation}
+.btn.big{width:100%;min-height:68px;font-size:1.25rem;border-radius:22px}
+.btn.sec{background:var(--brandl);color:var(--brandd)}
+.btn.ghost{background:#fff;border:2px solid var(--line);color:var(--ink)}
+.btn.danger{background:var(--crit)}
+.btn.sm{min-height:44px;padding:0 14px;font-size:.9rem;border-radius:14px}
+.err{background:#fbe0e2;color:var(--crit);border-radius:14px;padding:10px 14px;margin-top:10px;font-weight:600;display:none}
+.err.show{display:block}
+.result{border-left:8px solid;border-radius:14px;padding:14px}
+.result h2{margin:0 0 4px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+.seg button{flex:1;min-width:70px;min-height:48px;border-radius:14px;border:2px solid var(--line);background:#fff;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#fbfaf7;border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.stat .v{font-size:1.7rem;font-weight:800}
+.stat .l{font-size:.78rem;color:var(--mute)}
+.delta{font-size:.85rem;margin-top:8px}
+.up{color:var(--high)}.down{color:var(--good)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--mute);margin:4px 0}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px}
+svg.ch{width:100%;height:auto;display:block}
+.day{margin:16px 4px 6px;font-weight:700;color:var(--mute)}
+.ent{display:flex;gap:12px;align-items:flex-start}
+.ent .bp{min-width:118px;border-radius:16px;padding:8px 10px;text-align:center}
+.ent .bp b{font-size:1.65rem;display:block;line-height:1.1}
+.ent .bp span{font-size:.72rem;font-weight:700}
+.ent .det{flex:1;font-size:.9rem;min-width:0}
+.tag{display:inline-block;background:#f0ece3;border-radius:999px;padding:2px 9px;margin:2px 4px 2px 0;font-size:.8rem}
+.tag.med{background:#e7eefc}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:.9rem}
+.bar .t{height:14px;border-radius:7px;background:var(--brand);min-width:4px}
+.bar .n{min-width:150px}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+th{background:#f6f3ec}
+td.bpc{font-weight:800;white-space:nowrap}
+#modal{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+#modal.show{display:flex}
+.mbox{background:#fff;border-radius:22px;padding:18px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.mbox h2{margin:0 0 10px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#1d2b30;color:#fff;border-radius:16px;padding:12px 18px;z-index:30;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+.medrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.disc{color:var(--mute);font-size:.78rem;margin:14px 4px}
+.sig{color:var(--mute);font-size:.8rem;text-align:center;margin:14px 4px 4px}
+.agree{display:flex;gap:8px;align-items:flex-start;font-size:.85rem;color:var(--mute);margin-top:10px}.agree input{width:22px;height:22px;flex:none;margin-top:2px}
+.sig a{color:var(--brand);font-weight:700;text-decoration:none;border-bottom:1px solid currentColor}
+.phead{display:none}
+
+.chip.mo{border-radius:18px;text-align:center;min-width:96px;line-height:1.2;padding:8px 10px}
+.chip.mo span{font-size:1.8rem;display:block}
+.tl{display:flex;flex-wrap:wrap;gap:8px}
+.tchip{border-radius:14px;padding:8px 12px;text-align:center;min-width:92px}
+.tchip small{display:block;opacity:.8}.tchip b{font-size:1.15rem}
+.gt{width:100%;border-collapse:separate;border-spacing:6px}
+.gt th{background:transparent;border:0;font-size:.85rem;color:var(--mute);text-align:center}
+.gt td.d{border:0;font-weight:700;font-size:.85rem;white-space:nowrap;padding:0 4px}
+.gc{border-radius:12px;padding:6px 4px;text-align:center;border:0;min-width:92px}
+.gc b{display:block;font-size:1.05rem}.gc span{font-size:1.4rem;line-height:1}.gc small{display:block;font-size:.7rem;opacity:.8}
+.gc.none{background:#f4f1ea;color:#b5ae9f}
+.tw{overflow-x:auto}
+.tbl td,.tbl th{font-size:.8rem}
+.tbl tr.alt td{background:#faf8f3}
+.iconbtn{border:0;background:#f0ece3;border-radius:10px;width:40px;height:40px;font-size:1.05rem;cursor:pointer}
+.big2{font-size:3.2rem;font-weight:800;line-height:1}
+/* ---- календарь и лица ---- */
+.moodrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.moodrow .chip.on{font-weight:600}
+.moodrow .chip.mo{min-width:0;padding:8px 0;font-size:.62rem;letter-spacing:-.2px;border-radius:24px;overflow:hidden}
+.moodrow .chip.mo svg{width:min(46px,100%)!important;height:auto!important}
+svg.face{display:inline-block;vertical-align:middle;flex:none}
+.chip.mo span{display:block}.chip.mo span svg{margin:0 auto}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cal-title{font-size:1.4rem;font-weight:800;text-align:center}
+.cal-nav{width:54px;height:54px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:1.8rem;line-height:1;box-shadow:0 4px 0 var(--brandd);cursor:pointer}
+.cal-nav:disabled{opacity:.3;box-shadow:none}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px 2px;margin-top:12px}
+.cal-wd{text-align:center;font-size:.8rem;color:var(--mute);font-weight:700}
+.cal-d{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 0;cursor:pointer;min-width:0}
+.cal-c{width:min(100%,58px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#efebe1;border:4px solid transparent;color:#fff;font-weight:800;position:relative;box-sizing:border-box}
+.cal-c svg.face{width:100%;height:100%;display:block;border-radius:50%}
+.cal-c.r-good{border-color:var(--good)}.cal-c.r-mild{border-color:var(--mild)}.cal-c.r-high{border-color:var(--high)}.cal-c.r-crit{border-color:var(--crit)}.cal-c.r-low{border-color:var(--low)}
+.cal-c.f-good{background:var(--good)}.cal-c.f-mild{background:var(--mild)}.cal-c.f-high{background:var(--high)}.cal-c.f-crit{background:var(--crit)}.cal-c.f-low{background:var(--low)}
+.cal-cnt{position:absolute;top:-8px;right:-8px;background:var(--ink);color:#fff;border-radius:999px;font-size:.68rem;padding:1px 6px;font-weight:700;border:2px solid #fff}
+.cal-n{font-size:.9rem;font-weight:700}
+.cal-d.today .cal-n{color:#fff;background:var(--brand);border-radius:999px;padding:0 9px}
+.cal-d.sel .cal-c{box-shadow:0 0 0 3px #fff,0 0 0 7px var(--brand)}
+.cal-d.fut{opacity:.35;pointer-events:none}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;align-items:center;color:var(--mute);margin-top:14px}
+.leg span{display:inline-flex;align-items:center;gap:4px}
+.leg i{display:inline-block;width:16px;height:16px;border-radius:50%;border:4px solid}
+.eitem{border-top:2px dashed var(--line);padding:12px 0}
+.eitem:first-of-type{border-top:0}
+#dayDetail{scroll-margin-top:12px}
+/* ---- похвала ---- */
+.praise{font-size:1.3rem;font-weight:800;margin:4px 0 8px;line-height:1.25}
+.extra{margin-top:8px;font-weight:700}
+.fact{margin-top:12px;background:#fff;color:var(--ink);border-radius:26px;padding:12px 16px;font-weight:400;font-size:.95rem}
+.result{position:relative;overflow:hidden}
+.resback{position:fixed;inset:0;z-index:9000;background:rgba(30,40,35,.55);display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeIn .25s}
+.resbox{width:100%;max-width:520px;max-height:92vh;overflow:auto}
+.resbox .result{box-shadow:0 18px 50px rgba(0,0,0,.35);margin:0}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.pop{animation:bounceIn .75s cubic-bezier(.3,1.4,.5,1)}
+@keyframes bounceIn{0%{transform:translateY(60px) scale(.6) rotate(-6deg);opacity:0}55%{transform:translateY(-8px) scale(1.06) rotate(2deg);opacity:1}78%{transform:scale(.97) rotate(-1deg)}100%{transform:none}}
+.dancer{position:absolute;right:16px;top:12px;font-size:3.4rem;line-height:1;transform-origin:50% 90%}
+.result.dance h2{padding-right:70px}
+.result.anim .dancer{animation:dance .7s ease-in-out 9}
+@keyframes dance{0%,100%{transform:rotate(-14deg) translateY(0)}25%{transform:rotate(10deg) translateY(-12px)}50%{transform:rotate(-10deg) translateY(0)}75%{transform:rotate(14deg) translateY(-12px)}}
+.result.anim.dance .praise{animation:wiggle .6s ease-in-out 6;transform-origin:left center}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.4deg) scale(1.02)}75%{transform:rotate(1.4deg) scale(1.02)}}
+.cf{position:absolute;top:-30px;opacity:0;pointer-events:none;animation:fall 2.8s ease-in forwards}
+@keyframes fall{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(340px) rotate(360deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pop,.result.anim .dancer,.result.anim.dance .praise,.cf{animation:none!important}}
+/* ---- приветствие ---- */
+.hero{background:linear-gradient(135deg,#e3f1ee,#fdf1d9)}
+.hello{font-size:2rem;font-weight:800;line-height:1.15}
+.hello2{font-size:1.3rem;font-weight:700;color:var(--brandd);margin-top:4px}
+.joke{margin-top:8px;color:var(--ink);opacity:.8}
+.party{margin-top:10px;display:inline-block;background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:.9rem}
+/* ---- крупные «пухлые» блоки ---- */
+:root{--sh:#e2d9c8}
+main{padding-bottom:150px}
+.card{border-radius:36px;padding:20px 20px 22px;margin:18px 0;box-shadow:0 8px 0 var(--sh)}
+.card.lv-good,.card.lv-mild,.card.lv-high,.card.lv-crit,.card.lv-low{box-shadow:0 8px 0 rgba(0,0,0,.12)}
+.card[style*="border-left"]{border-left:0!important}
+.result{border:0!important}
+.btn{border-radius:999px;box-shadow:0 5px 0 var(--brandd);transition:transform .08s,box-shadow .08s}
+.btn:active,.pm:active,.chip:active,.seg button:active{transform:translateY(4px)}
+.btn:active{box-shadow:0 1px 0 var(--brandd)}
+.btn.sec{box-shadow:0 5px 0 #b9d8d1}
+.btn.ghost{box-shadow:0 5px 0 var(--line)}
+.btn.danger{box-shadow:0 5px 0 #86171f}
+.btn.big{border-radius:999px;min-height:74px}
+.mic{border-radius:999px;box-shadow:0 6px 0 #a7d1c9}
+.num{border-radius:32px;box-shadow:0 6px 0 var(--line)}
+.pm{box-shadow:0 4px 0 var(--brandd)}
+.pm:active{box-shadow:0 1px 0 var(--brandd)}
+.chip{box-shadow:0 4px 0 var(--line);padding:10px 18px}
+.chip.on{box-shadow:0 4px 0 var(--brandd)}
+.chip.mo{border-radius:30px;padding:10px 12px}
+textarea,.field{border-radius:26px;padding:12px 16px}
+.seg button{border-radius:999px;box-shadow:0 4px 0 var(--line)}
+.seg button.on{box-shadow:0 4px 0 var(--brandd)}
+.stat{border-radius:26px}
+.tchip{border-radius:26px;padding:10px 14px}
+.gc{border-radius:22px}
+.live,.err,.heard,.result{border-radius:28px}
+.mbox{border-radius:38px}
+.iconbtn{border-radius:50%;box-shadow:0 3px 0 var(--line)}
+.tw{border-radius:22px}
+.bar .t{border-radius:999px}
+nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:0;border-radius:36px;padding:8px;box-shadow:0 6px 0 var(--sh),0 0 0 2px #fff}
+nav button{border-radius:28px}
+#gear{box-shadow:0 4px 0 var(--sh)}
+header h1{font-size:1.5rem}
+@media print{
+  header,nav,.noprint,#toast,#modal{display:none!important}
+  body{background:#fff}.card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}
+  .phead{display:block}main{padding:0}
+  html{font-size:13px}
+  .card{border-radius:12px;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="apptitle">🩺 Дневник давления</h1><div id="sub"></div></div>
+  <button id="gear" aria-label="Настройки">⚙️</button>
+</header>
+<main id="app"></main>
+<nav id="tabs"></nav>
+<div id="modal"></div>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ---------- дані ---------- */
+const KEY='bp-diary-v1';
+const DEF={name:'',meds:[],targetSys:135,targetDia:85,lang:'ru-RU',fs:1.1,ui:'',who:'mama',call:'',gender:'f'};
+let S={entries:[],settings:Object.assign({},DEF),deleted:{}};
+let tab='home',period=7,form=newForm(),rec=null,lastResult=null,mem=null;
+
+function load(){
+  try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S.entries=Array.isArray(o.entries)?o.entries:[];S.deleted=(o.deleted&&typeof o.deleted==='object')?o.deleted:{};S.settings=Object.assign({},DEF,o.settings||{});}}
+  catch(e){if(mem)S=mem}
+  if(!S.settings.ui&&S.entries.length)S.settings.ui='ru';
+}
+function save(){
+  mem=S;stampSettings();
+  try{localStorage.setItem(KEY,JSON.stringify(S));}
+  catch(e){toast('Не удалось сохранить на этом устройстве. Сделайте резервную копию в Настройках.');}
+  schedulePush();
+}
+function newForm(){return {sys:'',dia:'',pulse:'',meds:new Set(),feel:new Set(),note:'',mood:null,meal:null,food:'',ts:null,editId:null}}
+
+/* ---------- допоміжні ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`;
+const dshort=d=>`${pad(d.getDate())}.${pad(d.getMonth()+1)}`;
+const tstr=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const dayKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const toInput=d=>`${dayKey(d)}T${tstr(d)}`;
+const MONTHS=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const WD=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+const WDS=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+const longDate=d=>`${WD[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3200);}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+const FEEL=[['good','😊','Хорошо'],['head','🤕','Болит голова'],['dizzy','😵','Кружится голова'],['weak','😴','Слабость'],['heart','💓','Сердцебиение'],['tinn','🔔','Шум в ушах'],['swell','🦶','Отёки'],['anx','😟','Тревога'],['nausea','🤢','Тошнота'],['chest','💔','Боль в груди']];
+const MOOD=[[5,'😄','Отличное'],[4,'🙂','Хорошее'],[3,'😐','Так себе'],[2,'😕','Плохое'],[1,'😢','Очень плохое']];
+const MEALS=[['b','🍳','Завтрак'],['l','🍲','Обед'],['d','🍽','Ужин'],['s','🍎','Перекус']];
+const MEALE=Object.fromEntries(MEALS.map(m=>[m[0],m[1]])),MEALL=Object.fromEntries(MEALS.map(m=>[m[0],m[2]]));
+const mealText=e=>(e.meal?MEALL[e.meal]:'')+(e.meal&&e.food?': ':'')+(e.food||'');
+const MEALV=[['b',/завтрак|снидал|снідал/],['l',/обед|обід/],['d',/ужин|вечеря/],['s',/перекус/]];
+function detectFood(text){
+  const t=String(text).toLowerCase().replace(/[’'`ʼ]/g,'');
+  const mv=MEALV.find(m=>m[1].test(t));
+  const m=t.match(/(?:^|\s)(?:съела|съел|поела|поел|покушала|покушал|кушала|кушал|скушала|скушал|ела|ел|позавтракала|позавтракал|пообедала|пообедал|поужинала|поужинал|зїла|зїв|поїла|поїв|їла|їв)\s+([^,.;]+)/);
+  return {meal:mv?mv[0]:null,food:m?m[1].trim():''};
+}
+const MOODE=Object.fromEntries(MOOD.map(m=>[m[0],m[1]])),MOODL=Object.fromEntries(MOOD.map(m=>[m[0],m[2]]));
+const MC={5:'#a65ba3',4:'#e36a92',3:'#e09a4a',2:'#efc85a',1:'#b9cb5c'};
+function faceInner(v){
+  const d='#2d1d35',st=`stroke="${d}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"`,dot=`fill="${d}"`;
+  let f=`<circle cx="50" cy="50" r="50" fill="${MC[v]}"/>`;
+  if(v===5)f+=`<path d="M24 44 Q32 33 40 44" ${st}/><path d="M60 44 Q68 33 76 44" ${st}/><path d="M28 58 Q50 92 72 58 Z" fill="${d}"/><path d="M40 74 Q50 66 60 74 Q50 82 40 74Z" fill="#e36a92"/>`;
+  else if(v===4)f+=`<circle cx="34" cy="45" r="5.5" ${dot}/><circle cx="66" cy="45" r="5.5" ${dot}/><path d="M36 62 Q50 76 64 62" ${st}/>`;
+  else if(v===3)f+=`<circle cx="34" cy="45" r="5.5" ${dot}/><circle cx="66" cy="45" r="5.5" ${dot}/><path d="M36 66 L64 66" ${st}/>`;
+  else if(v===2)f+=`<circle cx="34" cy="45" r="5.5" ${dot}/><circle cx="66" cy="45" r="5.5" ${dot}/><path d="M25 32 Q32 27 40 33" ${st}/><path d="M60 33 Q68 27 75 32" ${st}/><path d="M36 72 Q50 58 64 72" ${st}/>`;
+  else f+=`<path d="M25 36 L41 45 L25 54" ${st}/><path d="M75 36 L59 45 L75 54" ${st}/><path d="M34 74 Q50 56 66 74" ${st}/>`;
+  return f;
+}
+function face(v,size=28){v=Math.min(5,Math.max(1,Math.round(v)));const sz=typeof size==='number'?size+'px':size;return `<svg class="face" style="width:${sz};height:${sz}" viewBox="0 0 100 100" role="img" aria-label="${MOODL[v]}">${faceInner(v)}</svg>`}
+const FL=Object.fromEntries(FEEL.map(f=>[f[0],f[2]]));
+const FE=Object.fromEntries(FEEL.map(f=>[f[0],f[1]]));
+
+/* ---------- оцінка тиску ---------- */
+function level(s,d){
+  const t=S.settings;
+  if(s>=180||d>=110)return 'crit';
+  if(s<90||d<60)return 'low';
+  if(s>=160||d>=100)return 'high';
+  if(s>=t.targetSys||d>=t.targetDia)return 'mild';
+  return 'good';
+}
+const LV={
+  good:{t:'В норме',e:'✅',c:'var(--good)'},
+  mild:{t:'Немного выше нормы',e:'🟡',c:'var(--mild)'},
+  high:{t:'Высокое',e:'🟠',c:'var(--high)'},
+  crit:{t:'Очень высокое',e:'🔴',c:'var(--crit)'},
+  low:{t:'Низкое',e:'🔵',c:'var(--low)'}
+};
+const LMSG={
+  good:'Отлично, давление в пределах цели. Так держать!',
+  mild:'Немного повышено. Посидите спокойно 5 минут и при необходимости измерьте ещё раз.',
+  high:'Высокое. Отдохните, измерьте ещё раз через 10–15 минут. Если так и остаётся — скажите врачу.',
+  crit:'Очень высокое! Сядьте, отдохните 5 минут и измерьте ещё раз. Если давление не снижается, или есть боль в груди, сильная головная боль, слабость в руке или ноге, нарушена речь — немедленно звоните 112.',
+  low:'Низкое давление. Если кружится голова — присядьте, выпейте воды. Расскажите об этом врачу.'
+};
+
+/* ---------- голос: розбір цифр ---------- */
+const NUM={};
+(function(){
+  const add=(cls,obj)=>{for(const k in obj)NUM[k]={c:cls,v:obj[k]}};
+  add('u',{нуль:0,один:1,одна:1,одно:1,два:2,дві:2,две:2,три:3,чотири:4,четыре:4,пять:5,шість:6,шесть:6,сім:7,семь:7,вісім:8,восемь:8,девять:9});
+  add('e',{десять:10,одинадцять:11,одиннадцать:11,дванадцять:12,двенадцать:12,тринадцять:13,тринадцать:13,чотирнадцять:14,четырнадцать:14,пятнадцять:15,пятнадцать:15,шістнадцять:16,шестнадцать:16,сімнадцять:17,семнадцать:17,вісімнадцять:18,восемнадцать:18,девятнадцять:19,девятнадцать:19});
+  add('t',{двадцять:20,двадцать:20,тридцять:30,тридцать:30,сорок:40,пятдесят:50,пятьдесят:50,шістдесят:60,шестьдесят:60,сімдесят:70,семьдесят:70,вісімдесят:80,восемьдесят:80,девяносто:90});
+  add('h',{сто:100,двісті:200,двести:200,триста:300,чотириста:400,четыреста:400});
+})();
+const NEXT={h:'teu',t:'u',e:'',u:''};
+function extractNumbers(text){
+  const t=String(text).toLowerCase().replace(/[’'`ʼ]/g,'');
+  const toks=t.match(/\d+|[а-яіїєґё]+/g)||[];
+  const out=[];let cur=null;
+  const flush=()=>{if(cur){out.push({n:cur.v});cur=null}};
+  for(const w of toks){
+    if(/^\d+$/.test(w)){flush();out.push({n:parseInt(w,10)});continue}
+    if(/^пульс/.test(w)){flush();out.push({p:1});continue}
+    const d=NUM[w];
+    if(d){
+      if(cur&&NEXT[cur.c].includes(d.c)){cur.v+=d.v;cur.c=d.c}
+      else{flush();cur={v:d.v,c:d.c}}
+    }else flush();
+  }
+  flush();
+  let pulse=null;const nums=[];
+  for(let i=0;i<out.length;i++){
+    if(out[i].p){if(out[i+1]&&out[i+1].n!=null){pulse=out[i+1].n;i++}}
+    else if(out[i].n!=null)nums.push(out[i].n);
+  }
+  if(pulse==null&&nums.length>=3)pulse=nums.splice(2,1)[0];
+  return {sys:nums[0]??null,dia:nums[1]??null,pulse};
+}
+const FKEY={
+  good:/(почува\S*|чувству\S*|самопочутт\S*|самочувств\S*)\s+(себе\s+)?(добре|нормально|гарно|хорошо|чудово|відмінно)/,
+  head:/голов\S*\s+(болить|болит|болять)|головн\S*\s+(біль|боль)|болить голова|болит голова/,
+  dizzy:/запаморочен|паморочит|кружит|крутиться|головокружен|закружил/,
+  weak:/слабк|слабост|втом|устал|нема сил|нет сил/,
+  heart:/серцебитт|сердцебиен|серц\S*\s+(калата|бється|бьется|колоти)|сердц\S*\s+(колоти|бьется)/,
+  tinn:/шум\S*\s+(у|в)\s+(вух|ушах|голов)/,
+  swell:/набряк|отек|отёк/,
+  anx:/тривог|тревог|хвилю|волную|нервнича/,
+  nausea:/нудот|тошнот|нудить/,
+  chest:/біль у грудях|боль в груди|болить у грудях|болит в груди|давить у грудях|давит в груди/
+};
+const MKEY=[[1,'ужасн|очень плох|отвратит|паршив'],[5,'отличн|прекрасн|супер|замечательн|чудов'],[4,'хорош|добр|неплох|непоган'],[3,'нормальн|обычн|ровн|так себе|средн'],[2,'плох|не очень|грустн|подавлен']]
+  .map(([v,w])=>[v,new RegExp(`(?:настр\\S*\\s+(?:${w})|(?:${w})\\S*\\s+настр)`)]);
+function detectMood(text){const t=String(text).toLowerCase().replace(/[’'`ʼ]/g,'');const m=MKEY.find(k=>k[1].test(t));return m?m[0]:null}
+function detectFeel(text){
+  const t=String(text).toLowerCase().replace(/[’'`ʼ]/g,'');
+  return Object.keys(FKEY).filter(k=>FKEY[k].test(t));
+}
+function detectMeds(text,meds){
+  const t=String(text).toLowerCase().replace(/[’'`ʼ]/g,'');
+  return meds.filter(m=>{const w=(m.toLowerCase().replace(/[’'`ʼ]/g,'').trim().split(/\s+/)[0]||'');if(w.length<3)return false;return t.includes(w.slice(0,5))});
+}
+
+/* ---------- статистика ---------- */
+function inPeriod(days,offset=0){
+  const end=Date.now()-offset*864e5, start=end-days*864e5;
+  return S.entries.filter(e=>e.ts>start&&e.ts<=end+60000).sort((a,b)=>a.ts-b.ts);
+}
+function avg(l,k){const v=l.filter(e=>e[k]!=null);return v.length?Math.round(v.reduce((a,e)=>a+e[k],0)/v.length):null}
+function stats(l){
+  if(!l.length)return null;
+  return {n:l.length,s:avg(l,'sys'),d:avg(l,'dia'),p:avg(l,'pulse'),
+    maxS:Math.max(...l.map(e=>e.sys)),minS:Math.min(...l.map(e=>e.sys)),
+    maxD:Math.max(...l.map(e=>e.dia)),minD:Math.min(...l.map(e=>e.dia)),
+    good:Math.round(100*l.filter(e=>level(e.sys,e.dia)==='good').length/l.length),
+    days:new Set(l.map(e=>dayKey(new Date(e.ts)))).size,
+    high:l.filter(e=>['high','crit'].includes(level(e.sys,e.dia))).length};
+}
+function partOf(e){const h=new Date(e.ts).getHours();return h<12?'m':h<18?'d':'e'}
+function deltaHtml(cur,prev,days){
+  if(!prev||!cur)return '';
+  const f=(n,a,b)=>{const x=a-b;if(a==null||b==null)return '';
+    if(Math.abs(x)<=1)return `${n}: без изменений`;
+    return `${n}: <b class="${x<0?'down':'up'}">${x<0?'↓ ниже':'↑ выше'} на ${Math.abs(x)}</b>`};
+  return `<div class="delta">По сравнению с предыдущими ${days} днями — ${f('верхнее',cur.s,prev.s)}; ${f('нижнее',cur.d,prev.d)}.</div>`;
+}
+
+/* ---------- графік ---------- */
+function chart(list,days,keys,lines,H,o={}){
+  const W=720,L=44,R=40,T=14,B=30;
+  const pts=list.filter(e=>keys.some(k=>e[k.k]!=null));
+  if(!pts.length)return '<p class="empty">Пока нет данных за этот период</p>';
+  const vals=[];keys.forEach(k=>pts.forEach(e=>{if(e[k.k]!=null)vals.push(e[k.k])}));lines.forEach(l=>vals.push(l.y));
+  const lo=o.lo??Math.floor((Math.min(...vals)-10)/10)*10,hi=o.hi??Math.ceil((Math.max(...vals)+10)/10)*10;
+  const t1=Date.now(),t0=t1-days*864e5;
+  const X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const step=o.step??((hi-lo)>90?20:10);let g='';
+  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e8e2d6"/><text x="${L-6}" y="${Y(v)+(o.fmt?5:4)}" font-size="${o.fmt?16:12}" text-anchor="end" fill="#5d6b70">${o.fmt?o.fmt(v):v}</text>${o.faces&&v>=1&&v<=5?`<svg x="${L-38}" y="${Y(v)-13}" width="26" height="26" viewBox="0 0 100 100">${faceInner(v)}</svg>`:''}`;
+  for(let i=0;i<=4;i++){const t=t0+i*(t1-t0)/4;g+=`<text x="${X(t)}" y="${H-8}" font-size="12" text-anchor="${i==0?'start':i==4?'end':'middle'}" fill="#5d6b70">${dshort(new Date(t))}</text>`}
+  lines.forEach(l=>{g+=`<line x1="${L}" x2="${W-R}" y1="${Y(l.y)}" y2="${Y(l.y)}" stroke="${l.color}" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${W-R+4}" y="${Y(l.y)+4}" font-size="11" fill="${l.color}">${l.label}</text>`});
+  const r=pts.length>45?2.5:4;
+  keys.forEach(k=>{
+    const p=pts.filter(e=>e[k.k]!=null);
+    g+=`<polyline fill="none" stroke="${k.color}" stroke-width="2.5" stroke-linejoin="round" points="${p.map(e=>X(e.ts).toFixed(1)+','+Y(e[k.k]).toFixed(1)).join(' ')}"/>`;
+    p.forEach(e=>{g+=`<circle cx="${X(e.ts).toFixed(1)}" cy="${Y(e[k.k]).toFixed(1)}" r="${r}" fill="${k.color}" stroke="#fff" stroke-width="1.5"/>`});
+  });
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="График за ${days} дней">${g}</svg>`;
+}
+function bpChart(list,days){
+  const t=S.settings;
+  return `<div class="legend"><span><i style="background:#c2412d"></i>Верхнее</span><span><i style="background:#2f6fb0"></i>Нижнее</span><span>пунктир — ваша цель</span></div>`+
+   chart(list,days,[{k:'sys',color:'#c2412d'},{k:'dia',color:'#2f6fb0'}],[{y:t.targetSys,color:'#c2412d',label:t.targetSys},{y:t.targetDia,color:'#2f6fb0',label:t.targetDia}],300);
+}
+function pulseChart(list,days){
+  return `<div class="legend"><span><i style="background:#7a4fa3"></i>Пульс</span></div>`+chart(list,days,[{k:'pulse',color:'#7a4fa3'}],[],170);
+}
+
+/* ---------- навігація ---------- */
+const TABS=[['home','🏠','Главная'],['rec','✏️','Записать'],['cal','📅','Календарь'],['diary','🩺','Врачу'],['chart','📈','Графики']];
+function render(){
+  document.documentElement.style.setProperty('--fs',S.settings.fs);applyLangChrome();
+  $('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?'on':''}"><b>${t[1]}</b>${t[2]}</button>`).join('');
+  $$('#tabs button').forEach(b=>b.onclick=()=>{if(rec)stopListen();tab=b.dataset.t;render();window.scrollTo(0,0)});
+  const now=new Date();
+  $('#sub').textContent=longDate(now);
+  const app=$('#app');
+  if(tab==='home'){app.innerHTML=viewHome();bindHome()}
+  else if(tab==='rec'){app.innerHTML=viewRec();bindRec()}
+  else if(tab==='cal'){app.innerHTML=viewCal();bindCal()}
+  else if(tab==='diary'){app.innerHTML=viewDiary();bindDiary()}
+  else if(tab==='chart'){app.innerHTML=viewChart();bindPeriod()}
+  else if(tab==='set'){app.innerHTML=viewSet();bindSet()}
+}
+$('#gear').onclick=()=>{if(rec)stopListen();tab='set';render();window.scrollTo(0,0)};
+
+/* ---------- екран «Записати» ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function viewRec(){
+  const f=form,h=new Date().getHours();
+  const greet=h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
+  const meds=S.settings.meds;
+  const today=S.entries.filter(e=>dayKey(new Date(e.ts))===dayKey(new Date())).sort((a,b)=>b.ts-a.ts);
+  return `
+  <section class="card">
+    <h2>${greet}!</h2>
+    <button class="mic" id="mic"><span style="font-size:2rem">🎤</span><span id="miclabel">Сказать голосом</span></button>
+    <div class="hint">Скажите одной фразой, например: «Сто тридцать на восемьдесят пять, пульс семьдесят два, выпила таблетку, голова немного болит»</div>
+    <textarea id="phrase" style="margin-top:10px;min-height:64px" placeholder="Если микрофон не работает: нажмите сюда и продиктуйте клавиатурой планшета (значок 🎤 на клавиатуре) или напишите фразу"></textarea>
+    <button class="btn sm sec" id="parse" style="margin-top:8px">✨ Заполнить поля из фразы</button>
+    <div id="heard" class="heard" hidden></div>
+  </section>
+  <section class="card">
+    <h2>${f.editId?'Изменение записи':'Давление и пульс'}</h2>
+    <div class="nums">
+      ${numCard('sys','Верхнее','(большая цифра)',f.sys)}
+      ${numCard('dia','Нижнее','(меньшая цифра)',f.dia)}
+      ${numCard('pulse','Пульс','(ударов в минуту)',f.pulse)}
+    </div>
+    <div id="live" class="live"></div>
+    <h3>🕒 Когда измерено</h3>
+    <input type="datetime-local" class="field" id="ts" value="${toInput(f.ts?new Date(f.ts):new Date())}">
+    <h3>💊 Лекарства, которые приняла</h3>
+    <div class="chips">${meds.map((m,i)=>`<button class="chip ${f.meds.has(m)?'on':''}" data-m="${i}">${esc(m)}</button>`).join('')}<button class="chip add" id="addmed">＋ добавить лекарство</button></div>
+    <h3>🍽 Что ела</h3>
+    <div class="chips">${MEALS.map(m=>`<button class="chip ${f.meal===m[0]?'on':''}" data-meal="${m[0]}">${m[1]} ${m[2]}</button>`).join('')}</div>
+    <input class="field" id="food" style="margin-top:10px" placeholder="Например: суп, хлеб, чай" value="${esc(f.food)}">
+    ${SR?`<div style="margin-top:8px"><button class="btn sm sec" id="micfood">🎤 Надиктовать, что ела</button></div>`:''}
+    <h3>😊 Настроение сейчас</h3>
+    <div class="moodrow">${MOOD.map(m=>`<button class="chip mo ${f.mood===m[0]?'on':''}" data-mood="${m[0]}"><span>${face(m[0],46)}</span>${m[2]}</button>`).join('')}</div>
+    <h3>🙂 Как самочувствие</h3>
+    <div class="chips">${FEEL.map(x=>`<button class="chip ${f.feel.has(x[0])?'on':''}" data-f="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div>
+    <h3>📝 Заметка</h3>
+    <textarea id="note" placeholder="Что ела, волновалась ли, была ли нагрузка…">${esc(f.note)}</textarea>
+    ${SR?`<div style="margin-top:8px"><button class="btn sm sec" id="micnote">🎤 Надиктовать заметку</button></div>`:''}
+    <div id="err" class="err"></div>
+    <div style="margin-top:16px;display:grid;gap:10px">
+      <button class="btn big" id="save">✔ ${f.editId?'Сохранить изменения':'Сохранить запись'}</button>
+      ${f.editId?'<button class="btn ghost" id="cancel">Отменить изменение</button>':''}
+    </div>
+  </section>
+  ${today.length?`<section class="card"><h2>Сегодня</h2>${today.map(e=>{const lv=level(e.sys,e.dia);return `<div class="medrow"><span>${tstr(new Date(e.ts))}</span><b style="color:${LV[lv].c}">${e.sys}/${e.dia}</b><span>${e.pulse!=null?'пульс '+e.pulse:''}</span><span>${LV[lv].e}</span></div>`}).join('')}</section>`:''}`;
+}
+function numCard(k,t,sub,v){
+  return `<div class="num" data-k="${k}"><label>${t}<small>${sub}</small></label>
+  <div class="stp"><button class="pm" data-d="-1" aria-label="меньше">−</button><input inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="—" value="${esc(v)}" aria-label="${t}"><button class="pm" data-d="1" aria-label="больше">+</button></div></div>`;
+}
+const BASE={sys:120,dia:80,pulse:70};
+function lastVal(k){const l=[...S.entries].sort((a,b)=>b.ts-a.ts).find(e=>e[k]!=null);return l?l[k]:BASE[k]}
+function updateLive(){
+  const el=$('#live');if(!el)return;
+  const s=+form.sys,d=+form.dia;
+  if(s>=60&&d>=30&&s>d){const lv=level(s,d);el.className=`live show lv-${lv}`;el.textContent=`${LV[lv].e} ${LV[lv].t}`}
+  else{el.className='live';el.textContent=''}
+}
+function bindRec(){
+  $$('.num').forEach(card=>{
+    const k=card.dataset.k,inp=$('input',card);
+    inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,3);form[k]=inp.value;updateLive()};
+    $$('.pm',card).forEach(b=>{
+      let tm,iv;
+      const step=()=>{
+        const cur=inp.value===''?null:parseInt(inp.value,10);
+        const nv=cur==null?lastVal(k):Math.max(0,Math.min(300,cur+ +b.dataset.d));
+        inp.value=nv;form[k]=String(nv);updateLive();
+      };
+      const stop=()=>{clearTimeout(tm);clearInterval(iv)};
+      b.addEventListener('pointerdown',e=>{e.preventDefault();step();tm=setTimeout(()=>{iv=setInterval(step,90)},450)});
+      ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
+      b.addEventListener('click',e=>e.preventDefault());
+      b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();step()}});
+    });
+  });
+  $('#ts').onchange=e=>{const d=new Date(e.target.value);if(!isNaN(d))form.ts=d.getTime()};
+  $$('[data-m]').forEach(b=>b.onclick=()=>{const m=S.settings.meds[+b.dataset.m];form.meds.has(m)?form.meds.delete(m):form.meds.add(m);b.classList.toggle('on')});
+  $$('[data-mood]').forEach(b=>b.onclick=()=>{const v=+b.dataset.mood;form.mood=form.mood===v?null:v;$$('[data-mood]').forEach(x=>x.classList.toggle('on',+x.dataset.mood===form.mood))});
+  $$('[data-f]').forEach(b=>b.onclick=()=>{const k=b.dataset.f;form.feel.has(k)?form.feel.delete(k):form.feel.add(k);b.classList.toggle('on')});
+  $$('[data-meal]').forEach(b=>b.onclick=()=>{const v=b.dataset.meal;form.meal=form.meal===v?null:v;$$('[data-meal]').forEach(x=>x.classList.toggle('on',x.dataset.meal===form.meal))});
+  $('#food').oninput=e=>form.food=e.target.value;
+  const mf=$('#micfood');if(mf)mf.onclick=()=>listen('food');
+  $('#note').oninput=e=>form.note=e.target.value;
+  $('#addmed').onclick=()=>askText('Название лекарства','Например: Лозап 50 мг',v=>{v=v.trim();if(v&&!S.settings.meds.includes(v)){S.settings.meds.push(v);save();form.meds.add(v)}render()});
+  $('#save').onclick=saveEntry;
+  const c=$('#cancel');if(c)c.onclick=()=>{form=newForm();render()};
+  const cr=$('#closeRes');if(cr)cr.onclick=()=>{lastResult=null;render()};const cp=$('#closePop');if(cp)cp.onclick=()=>{lastResult.popup=false;render();window.scrollTo(0,0)};const rb=$('#resback');if(rb)rb.onclick=ev=>{if(ev.target===rb){lastResult.popup=false;render();window.scrollTo(0,0)}};
+  const dm=$('#demo');if(dm)dm.onclick=()=>{addDemo();render()};
+  const mic=$('#mic');if(mic)mic.onclick=()=>listen('all');
+  const pb=$('#parse');if(pb)pb.onclick=()=>{const t=$('#phrase').value.trim();if(!t){toast('Сначала напишите или надиктуйте фразу');return}applyVoice(t,'all')};
+  const mn=$('#micnote');if(mn)mn.onclick=()=>listen('note');
+  updateLive();
+}
+function saveEntry(){
+  const s=parseInt(form.sys,10),d=parseInt(form.dia,10),p=form.pulse===''?null:parseInt(form.pulse,10);
+  const err=$('#err');let m='';
+  if(isNaN(s)||isNaN(d))m='Введите верхнее и нижнее давление.';
+  else if(s<60||s>260||d<30||d>160)m='Проверьте цифры: такие значения очень необычны. Верхнее — от 60 до 260, нижнее — от 30 до 160.';
+  else if(s<=d)m='Верхнее давление должно быть больше нижнего. Возможно, цифры перепутаны местами.';
+  else if(p!=null&&(p<30||p>220))m='Проверьте пульс: обычно он от 40 до 180.';
+  if(m){err.textContent=m;err.classList.add('show');err.scrollIntoView({behavior:'smooth',block:'center'});return}
+  const tsEl=$('#ts');let ts=Date.now();
+  if(form.ts||form.editId){const dt=new Date(tsEl.value);if(!isNaN(dt))ts=dt.getTime()}
+  const e={id:form.editId||uid(),ts,sys:s,dia:d,pulse:p,meds:[...form.meds],feel:[...form.feel],mood:form.mood,meal:form.meal,food:form.food.trim(),note:form.note.trim(),mt:Date.now()};
+  if(form.editId){const i=S.entries.findIndex(x=>x.id===form.editId);if(i>=0)S.entries[i]=e;else S.entries.push(e)}
+  else S.entries.push(e);
+  save();
+  lastResult=makeCheer(level(s,d),s,d,e.feel.includes('chest'));lastResult.popup=true;
+  form=newForm();tab='home';toast('Сохранено ✓');render();window.scrollTo(0,0);
+}
+
+/* ---------- похвала и факты ---------- */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return h>=11&&h<=14?c:m===1?a:m>=2&&m<=4?b:c};
+const PRAISE={
+  good:['Отличные цифры! Сердце тебе аплодирует 👏','Вот это результат! Так держать, мама! 🌟','Цифры — загляденье! Не стыдно показать и врачу 😎','Пятёрка с плюсом! Давление сегодня в прекрасном настроении 🎓','Ну просто красавица! Даже тонометр улыбнулся 😄'],
+  mild:['Ты молодец, что измерила и записала — это самое важное! 💪','Чуть выше цели — не беда, главное, что ты следишь за собой. Так держать! 🌷','Записано! Дневник растёт, а врач будет доволен 📖','Умница! Каждое измерение — шаг к хорошему самочувствию ✨'],
+  low:['Молодец, что измерила! Если слабость — присядь и выпей водички 💧'],
+  high:['Ты умница, что измерила и записала. Это очень помогает врачу 💛']
+};
+const FACTS=['Твоё сердце бьётся около 100 000 раз в сутки — и ни разу не попросило выходной! ❤️','За сутки сердце перекачивает около 7 000 литров крови — как небольшая цистерна 🚰','Кровь делает полный круг по телу примерно за минуту. Скоростная трасса! 🏎','Верхнее число — давление, когда сердце сжимается, нижнее — когда расслабляется. Два числа — два «такта» сердца 🎵','Давление в течение дня естественно «гуляет»: ночью обычно ниже, а утром растёт. Поэтому несколько измерений в день — это умно 🧠','Манжетой давление научились измерять в 1896 году — итальянский врач Рива-Роччи придумал такой прибор. А у тебя уже электронный! 🤖','Во время измерения лучше помолчать: разговор может слегка поднять цифры. Тонометру — тишина, а болтать будем потом ☕','Сердце размером примерно с кулак — а работает без остановки всю жизнь. Вот трудяга! 💪','Перед измерением полезно посидеть спокойно минут пять — так цифры получаются точнее 🪑','Небольшая разница между левой и правой рукой — обычное дело. Главное — всегда мерить на одной и той же 👍','Врачу важнее картина за несколько недель, чем одно случайное измерение. Твой дневник — как раз такая картина 📖','Рука при измерении должна лежать на уровне сердца — тогда цифры точнее 📏','Спокойные медленные вдохи помогают расслабиться. Пара минут тишины перед измерением — и всё в порядке 🧘'];
+let lastFact=-1;
+function pickFact(){let i;do{i=Math.floor(Math.random()*FACTS.length)}while(i===lastFact&&FACTS.length>1);lastFact=i;return FACTS[i]}
+function streak(){let n=0;const day=new Date();for(;;){const k=dayKey(day);if(S.entries.some(e=>dayKey(new Date(e.ts))===k)){n++;day.setDate(day.getDate()-1)}else break}return n}
+function makeCheer(lv,s,d,chest){
+  const r={lv,s,d,chest,praise:'',extra:'',fact:'',dancer:pick(['💃','🕺','🥳','🪩'])};
+  if(lv==='crit')return r;
+  r.praise=pick(PRAISE[lv]);
+  const k=dayKey(new Date()),n=S.entries.filter(e=>dayKey(new Date(e.ts))===k).length,st=streak();
+  if(S.entries.length===1)r.extra='🎉 Первая запись в дневнике! Начало положено!';
+  else if(st>=3)r.extra=`🏆 Уже ${st} ${plural(st,'день','дня','дней')} подряд ведёшь дневник — вот это характер!`;
+  else if(n>=2)r.extra=`⭐ Сегодня уже ${n} ${plural(n,'измерение','измерения','измерений')} — настоящая аккуратистка!`;
+  if(lv==='good'||lv==='mild')r.fact=pickFact();
+  return r;
+}
+/* ---------- голос ---------- */
+function showHeard(html){const h=$('#heard');if(h){h.hidden=false;h.innerHTML=html}}
+function setListening(on,mode){
+  const m=$('#mic'),n=$('#micnote');
+  if(m){m.classList.toggle('live',on&&mode==='all');$('#miclabel').textContent=(on&&mode==='all')?'Слушаю… говорите (нажмите, чтобы остановить)':'Сказать голосом'}
+  const fb=$('#micfood');if(fb)fb.textContent=(on&&mode==='food')?'⏹ Слушаю… (нажмите, чтобы остановить)':'🎤 Надиктовать, что ела';
+  if(n){n.textContent=(on&&mode==='note')?'⏹ Слушаю… (нажмите, чтобы остановить)':'🎤 Надиктовать заметку'}
+}
+function noMic(extra){
+  showHeard('<b>'+(extra||'В этом окне микрофон недоступен.')+'</b><br>Нажмите на поле ниже и используйте значок 🎤 <b>на клавиатуре планшета</b> — получится то же самое. Затем нажмите «Заполнить поля из фразы».');
+  const ph=$('#phrase');if(ph){ph.scrollIntoView({behavior:'smooth',block:'center'});try{ph.focus()}catch(e){}}
+}
+
+function listen(mode){
+  if(!SR){noMic();return}
+  if(rec){stopListen();return}
+  let fin='',it='',done=false,timer=null,tries=0;const t0=Date.now();
+  const full=()=>(fin+' '+it).trim();
+  const complete=()=>{if(mode!=='all')return false;const x=extractNumbers(full());return x.sys!=null&&x.dia!=null};
+  const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>{try{rec&&rec.stop()}catch(e){}},mode==='all'?(complete()?2500:8000):4000)};
+  const finish=()=>{if(done)return;done=true;clearTimeout(timer);rec=null;setListening(false);const t=full();if(t)applyVoice(t,mode)};
+  const start=()=>{
+    let r;try{r=new SR()}catch(e){toast('Не удалось запустить микрофон');finish();return}
+    rec=r;r.lang=S.settings.lang;r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
+    r.onresult=ev=>{it='';for(let i=ev.resultIndex;i<ev.results.length;i++){const x=ev.results[i];if(x.isFinal)fin+=' '+x[0].transcript;else it+=' '+x[0].transcript}
+      if(mode==='all'){showHeard(`<i>Слышу:</i> ${esc(full())}`);const ph=$('#phrase');if(ph)ph.value=full()}
+      arm()};
+    r.onerror=ev=>{
+      if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){done=true;rec=null;setListening(false);noMic('Браузер не разрешил микрофон (откройте страницу в Chrome или Safari и разрешите доступ).');return}
+      const m={'no-speech':'Ничего не услышала. Нажмите ещё раз и говорите сразу.','network':'Для распознавания нужен интернет.','audio-capture':'Микрофон не найден.'}[ev.error];
+      if(m&&!full())toast(m)};
+    r.onend=()=>{
+      if(done)return;
+      // браузер сам остановил запись на паузе: если цифры ещё не полные, продолжаем слушать
+      if(!r._manual&&!complete()&&mode==='all'&&tries<6&&Date.now()-t0<40000){tries++;it='';try{start();return}catch(e){}}
+      finish()};
+    try{r.start();arm()}catch(e){rec=null;toast('Не удалось запустить микрофон')}
+  };
+  start();setListening(true,mode);
+}
+function stopListen(){try{if(rec){rec._manual=true;rec.stop()}}catch(e){}}
+function applyVoice(text,mode){
+  if(mode==='note'){form.note=(form.note?form.note+' ':'')+text;const n=$('#note');if(n)n.value=form.note;toast('Добавлено в заметку');return}
+  if(mode==='food'){form.food=(form.food?form.food+', ':'')+text;const fi=$('#food');if(fi)fi.value=form.food;toast('Добавлено: что ела');return}
+  const x=extractNumbers(text),got=[];
+  const put=(k,v,lo,hi)=>{if(v!=null&&v>=lo&&v<=hi){form[k]=String(v);const c=$(`.num[data-k="${k}"]`);if(c){$('input',c).value=v;c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),2500)}return true}return false};
+  const a=put('sys',x.sys,60,260),b=put('dia',x.dia,30,160),c=put('pulse',x.pulse,30,220);
+  if(a)got.push('верхнее '+x.sys);if(b)got.push('нижнее '+x.dia);if(c)got.push('пульс '+x.pulse);
+  const fe=detectFeel(text);fe.forEach(k=>form.feel.add(k));
+  const me=detectMeds(text,S.settings.meds);me.forEach(m=>form.meds.add(m));
+  const fd=detectFood(text);
+  if(fd.meal){form.meal=fd.meal;$$('[data-meal]').forEach(x=>x.classList.toggle('on',x.dataset.meal===fd.meal))}
+  if(fd.food){form.food=(form.food?form.food+', ':'')+fd.food;const fi=$('#food');if(fi)fi.value=form.food}
+  const mo=detectMood(text);if(mo){form.mood=mo;$$('[data-mood]').forEach(x=>x.classList.toggle('on',+x.dataset.mood===mo))}
+  const rest=text;form.note=(form.note?form.note+' ':'')+rest;
+  $$('[data-f]').forEach(bn=>bn.classList.toggle('on',form.feel.has(bn.dataset.f)));
+  $$('[data-m]').forEach(bn=>bn.classList.toggle('on',form.meds.has(S.settings.meds[+bn.dataset.m])));
+  const n=$('#note');if(n)n.value=form.note;
+  updateLive();
+  let msg=`<i>Услышала:</i> ${esc(text)}<br>`;
+  if(got.length)msg+=`<b>Записала в поля:</b> ${esc(got.join(', '))}${fe.length?'; самочувствие: '+esc(fe.map(k=>FL[k]).join(', ')):''}${me.length?'; лекарства: '+esc(me.join(', ')):''}${mo?'; настроение: '+MOODL[mo]:''}${(fd.food||fd.meal)?'; еда: '+esc(mealText({meal:fd.meal,food:fd.food})):''}.<br><b>Проверьте цифры и нажмите «Сохранить запись».</b>`;
+  else msg+='<b>Цифры давления не разобрала.</b> Попробуйте ещё раз: «сто тридцать на восемьдесят» — или введите кнопками.';
+  showHeard(msg);
+  if(got.length)$('.nums').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+/* ---------- главная ---------- */
+function ago(ts){const m=Math.round((Date.now()-ts)/60000);if(m<1)return 'только что';if(m<60)return m+' мин назад';const h=Math.round(m/60);if(h<24)return h+' ч назад';return dstr(new Date(ts))}
+function moodAvg(l){const v=l.filter(e=>e.mood!=null);return v.length?v.reduce((a,e)=>a+e.mood,0)/v.length:null}
+const moodEm=v=>v==null?'':MOODE[Math.min(5,Math.max(1,Math.round(v)))];
+const SLOTS=[['m','🌅','Утро'],['d','☀️','День'],['e','🌙','Вечер']];
+function dayGrid(n){
+  const rows=[];
+  for(let i=0;i<n;i++){
+    const day=new Date(Date.now()-i*864e5),k=dayKey(day);
+    const l=S.entries.filter(e=>dayKey(new Date(e.ts))===k);
+    const cells=SLOTS.map(sl=>{
+      const c=l.filter(e=>partOf(e)===sl[0]);
+      if(!c.length)return '<td class="gc none">—</td>';
+      const sy=avg(c,'sys'),di=avg(c,'dia'),mo=moodAvg(c);
+      return `<td class="gc lv-${level(sy,di)}"><b>${sy}/${di}</b>${mo!=null?`<span>${face(mo,26)}</span>`:''}${c.length>1?`<small>${c.length} измер.</small>`:''}</td>`;
+    }).join('');
+    rows.push(`<tr><td class="d">${i===0?'Сегодня':i===1?'Вчера':dshort(day)+' '+WDS[day.getDay()]}</td>${cells}</tr>`);
+  }
+  return `<div class="tw"><table class="gt"><tr><th></th>${SLOTS.map(s=>`<th>${s[1]} ${s[2]}</th>`).join('')}</tr>${rows.join('')}</table></div>`;
+}
+function moodTrend(l){
+  const by={};l.forEach(e=>{if(e.mood==null)return;const k=dayKey(new Date(e.ts));(by[k]=by[k]||{m:[],e:[]});const p=partOf(e);if(p==='m')by[k].m.push(e.mood);if(p==='e')by[k].e.push(e.mood)});
+  const dif=Object.values(by).filter(x=>x.m.length&&x.e.length).map(x=>x.e.reduce((a,b)=>a+b,0)/x.e.length-x.m.reduce((a,b)=>a+b,0)/x.m.length);
+  const av=SLOTS.map(sl=>{const m=moodAvg(l.filter(e=>partOf(e)===sl[0]));return m==null?null:`${sl[2].toLowerCase()} ${face(m,22)}`}).filter(Boolean);
+  let t=av.length?`<div>Среднее настроение: <b>${av.join(' · ')}</b></div>`:'';
+  if(dif.length>=3){const d=dif.reduce((a,b)=>a+b,0)/dif.length;
+    t+=`<div class="delta">${d<=-0.5?'К вечеру настроение чаще <b class="up">ухудшается</b>.':d>=0.5?'К вечеру настроение чаще <b class="down">улучшается</b>.':'В течение дня настроение держится <b>примерно ровно</b>.'}</div>`}
+  return t||'<div class="hint">Отмечайте настроение при каждом измерении — здесь появится картина дня.</div>';
+}
+function viewHome(){
+  const all=[...S.entries].sort((a,b)=>b.ts-a.ts);
+  let res='';
+  if(lastResult){
+    const L=LV[lastResult.lv],cheer=lastResult.lv==='good'||lastResult.lv==='mild',anim=!lastResult.shown;lastResult.shown=true;
+    const cf=(cheer&&anim)?Array.from({length:14},()=>`<span class="cf" style="left:${Math.floor(Math.random()*94)}%;animation-delay:${(Math.random()*1.3).toFixed(2)}s;font-size:${(1+Math.random()*.9).toFixed(2)}rem">${pick(['🎉','✨','⭐','💛','🎊','🌷'])}</span>`).join(''):'';
+    const card=(btn,an,cfx,L=LV[lastResult.lv])=>`<section class="card result ${an&&lastResult.lv!=='crit'?'pop anim':''} ${cheer?'dance':''} lv-${lastResult.lv}" style="border-color:${L.c}">${cheer?`<div class="dancer">${lastResult.dancer||'💃'}</div>`:''}${cfx}<h2>${L.e} Записано: ${lastResult.s}/${lastResult.d} — ${L.t}</h2>${lastResult.praise?`<div class="praise">${lastResult.praise}</div>`:''}<div>${LMSG[lastResult.lv]}</div>${lastResult.extra?`<div class="extra">${lastResult.extra}</div>`:''}${lastResult.fact?`<div class="fact">💡 <b>А вы знали?</b> ${lastResult.fact}</div>`:''}${lastResult.chest&&lastResult.lv!=='crit'?'<div style="margin-top:8px"><b>Боль в груди — если не проходит, звоните 112.</b></div>':''}<div style="margin-top:10px"><button class="btn sm sec" id="${btn}">Понятно</button></div></section>`;
+    if(lastResult.popup){res=`<div class="resback" id="resback"><div class="resbox">${card('closePop',true,cf)}</div></div>`+card('closeRes',false,'')}
+    else res=card('closeRes',false,'')}
+  const hr=new Date().getHours(),slot=hr<12?'m':hr<18?'d':'e';
+  const HELLO={x:['Тонометр уже заскучал без тебя 😄','Руку на стол — и посмотрим, как у нас дела 💪','Давление само себя не померяет. Но мы справимся! 😎','Посиди минутку спокойно — и померяем. Ты у нас молодец! 🌷','Тонометр готов, цифры ждут. Не подведём! 😉','Раз-два — и цифры готовы. Даже чай не успеет остыть ☕'],
+    m:['Доброе утро! Сначала давление, потом все остальные дела ☀️','Утро, чай, тонометр — классика жанра 😄'],
+    d:['Минутка отдыха и тонометр — отличный перерыв 🌤','Обед не за горами, а давление ждёт своей очереди 🍲'],
+    e:['Вечер — самое время узнать, как день прошёл для давления 🌙','Последнее измерение на сегодня — и можно отдыхать 🛋']};
+  const pool=HELLO[slot].concat(HELLO.x),joke=pool[Math.floor(Date.now()/1.2e6)%pool.length];
+  const todayN=S.entries.filter(e=>dayKey(new Date(e.ts))===dayKey(new Date())).length;
+  const hero=`<section class="card hero"><div class="hello">Привет, мама! 👋</div><div class="hello2">Давай померяем давление!</div><div class="joke">${joke}</div>${todayN?`<div class="party">Сегодня уже измерений: ${todayN} — молодец! 🎉</div>`:''}</section>`;
+  const act=`<section class="card"><button class="btn big" id="goRec">✏️ Записать давление</button><button class="btn big sec" id="goMic" style="margin-top:10px">🎤 Сказать голосом</button></section>`;
+  if(!all.length)return res+hero+act+`<section class="card"><h2>Добро пожаловать! 👋</h2><div>1. На вкладке «Записать» добавьте свои лекарства (кнопка «＋ добавить лекарство»).<br>2. Измерьте давление и запишите — цифрами или голосом. Можно измерять несколько раз в день.<br>3. Здесь, на «Главной», появится картина: давление, настроение и самочувствие по дням.<br>4. Вкладка «Врачу» — таблица всех измерений, которую можно показать врачу.</div><div style="margin-top:10px"><button class="btn sm sec" id="demo">Посмотреть на примере</button></div></section><div class="sig">Сделано с ❤️ · <a href="https://www.linkedin.com/in/zhannaproduct/" target="_blank" rel="noopener noreferrer">@ZhannaProduct</a></div>`;
+  const last=all[0],lv=level(last.sys,last.dia),L=LV[lv];
+  const today=all.filter(e=>dayKey(new Date(e.ts))===dayKey(new Date())).reverse();
+  const l=inPeriod(period),st=stats(l);
+  return res+hero+act+`
+  <section class="card lv-${lv}" style="border-left:8px solid ${L.c}">
+    <div class="hint">Последнее измерение · ${ago(last.ts)}</div>
+    <div class="big2">${last.sys}/${last.dia}</div>
+    <div style="margin-top:6px">${last.pulse!=null?'пульс '+last.pulse+' · ':''}${last.mood!=null?face(last.mood,28)+' '+MOODL[last.mood]+' · ':''}<b>${L.e} ${L.t}</b></div>
+  </section>
+  <section class="card"><h2>Сегодня${today.length?` — измерений: ${today.length}`:''}</h2>
+    ${today.some(e=>e.meal||e.food)?`<div class="hint" style="margin-bottom:8px">🍽 ${esc(today.filter(e=>e.meal||e.food).map(e=>mealText(e)).join(' · '))}</div>`:''}
+    ${today.length?`<div class="tl">${today.map(e=>`<div class="tchip lv-${level(e.sys,e.dia)}"><small>${tstr(new Date(e.ts))}</small><b>${e.sys}/${e.dia}</b>${e.mood!=null?`<div>${face(e.mood,26)}</div>`:''}</div>`).join('')}</div>`:'<div class="hint">Сегодня измерений ещё не было.</div>'}
+  </section>
+  <section class="card"><h2>📈 Давление</h2>${periodBtns([7,14,30])}
+    ${st?`<div class="stats"><div class="stat"><div class="v">${st.s}/${st.d}</div><div class="l">среднее</div></div><div class="stat"><div class="v">${st.good}%</div><div class="l">измерений в цели</div></div><div class="stat"><div class="v">${st.n}</div><div class="l">измерений</div></div></div>${deltaHtml(st,stats(inPeriod(period,period)),period)}`:''}
+    ${bpChart(l,period)}</section>
+  <section class="card"><h2>🗓 По дням: давление и настроение</h2><div class="hint">Цвет — давление, смайлик — настроение. Видно, как менялось в течение дня.</div>${dayGrid(Math.min(period,14))}${moodTrend(l)}</section>
+  <section class="card"><h2>🙂 Самочувствие</h2>${symptomBlock(l).replace('<h3>Самочувствие</h3>','')||'<div class="hint">Отмечайте самочувствие при измерении — здесь появится статистика.</div>'}</section>
+  <div class="disc">Дневник не ставит диагнозов и не заменяет врача.</div><div class="sig">Сделано с ❤️ · <a href="https://www.linkedin.com/in/zhannaproduct/" target="_blank" rel="noopener noreferrer">@ZhannaProduct</a></div>`;
+}
+function bindHome(){
+  bindPeriod();
+  $('#goRec').onclick=()=>{tab='rec';render();window.scrollTo(0,0)};
+  const gm=$('#goMic');if(gm)gm.onclick=()=>{tab='rec';render();window.scrollTo(0,0);if(SR)listen('all');else noMic()};
+  const cr=$('#closeRes');if(cr)cr.onclick=()=>{lastResult=null;render()};const cp=$('#closePop');if(cp)cp.onclick=()=>{lastResult.popup=false;render();window.scrollTo(0,0)};const rb=$('#resback');if(rb)rb.onclick=ev=>{if(ev.target===rb){lastResult.popup=false;render();window.scrollTo(0,0)}};
+  const dm=$('#demo');if(dm)dm.onclick=()=>{addDemo();render()};
+}
+
+/* ---------- календарь ---------- */
+const MONTHS_N=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+let calMonth=null,calSel=null;
+function byDayMap(){const m={};S.entries.forEach(e=>{const k=dayKey(new Date(e.ts));(m[k]=m[k]||[]).push(e)});for(const k in m)m[k].sort((a,b)=>a.ts-b.ts);return m}
+function editEntry(id){
+  const e=S.entries.find(x=>x.id===id);if(!e)return;
+  form={sys:String(e.sys),dia:String(e.dia),pulse:e.pulse!=null?String(e.pulse):'',meds:new Set(e.meds||[]),feel:new Set(e.feel||[]),note:e.note||'',mood:e.mood??null,meal:e.meal??null,food:e.food||'',ts:e.ts,editId:e.id};
+  tab='rec';render();window.scrollTo(0,0);
+}
+function viewCal(){
+  const now=new Date(),todayK=dayKey(now);
+  if(!calMonth)calMonth=new Date(now.getFullYear(),now.getMonth(),1);
+  const y=calMonth.getFullYear(),mo=calMonth.getMonth(),mk=`${y}-${pad(mo+1)}`;
+  const isCur=y===now.getFullYear()&&mo===now.getMonth();
+  if(!calSel||calSel.slice(0,7)!==mk)calSel=isCur?todayK:null;
+  const dim=new Date(y,mo+1,0).getDate(),off=(new Date(y,mo,1).getDay()+6)%7,map=byDayMap();
+  let cells='',ml=[];
+  for(let i=0;i<off;i++)cells+='<div></div>';
+  for(let d=1;d<=dim;d++){
+    const key=`${mk}-${pad(d)}`,l=map[key]||[],fut=key>todayK;
+    let cls='cal-c',inner='';
+    if(l.length){
+      ml=ml.concat(l);
+      const sy=avg(l,'sys'),di=avg(l,'dia'),lv=level(sy,di),mv=moodAvg(l);
+      cls+=` r-${lv}`;
+      if(mv!=null)inner=face(mv,'100%');else{cls+=` f-${lv}`;inner=`<span style="font-size:1rem">${sy}</span>`}
+      if(l.length>1)inner+=`<span class="cal-cnt">${l.length}</span>`;
+    }
+    cells+=`<button class="cal-d ${key===todayK?'today':''} ${key===calSel?'sel':''} ${fut?'fut':''}" data-day="${key}" aria-label="${d}"><span class="${cls}">${inner}</span><span class="cal-n">${d}</span></button>`;
+  }
+  const st=stats(ml),mm=moodAvg(ml);
+  const nextOff=(y*12+mo)>=(now.getFullYear()*12+now.getMonth());
+  return `<section class="card">
+    <div class="cal-head"><button class="cal-nav" id="prevM" aria-label="Предыдущий месяц">‹</button><div class="cal-title">${MONTHS_N[mo]} ${y}</div><button class="cal-nav" id="nextM" aria-label="Следующий месяц" ${nextOff?'disabled':''}>›</button></div>
+    <div class="cal-grid">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(w=>`<div class="cal-wd">${w}</div>`).join('')}${cells}</div>
+    <div class="leg">${MOOD.map(m=>`<span>${face(m[0],22)} ${m[2]}</span>`).join('')}</div>
+    <div class="leg"><span>Цвет рамки — давление:</span><span><i style="border-color:var(--good)"></i>норма</span><span><i style="border-color:var(--mild)"></i>чуть выше</span><span><i style="border-color:var(--high)"></i>высокое</span><span><i style="border-color:var(--crit)"></i>очень высокое</span><span><i style="border-color:var(--low)"></i>низкое</span></div>
+    <div style="margin-top:12px;font-size:.9rem">${st?`За месяц: измерений <b>${st.n}</b>, среднее <b>${st.s}/${st.d}</b>${mm!=null?`, настроение ${face(mm,22)}`:''}`:'В этом месяце записей пока нет.'}</div>
+    ${isCur?'':'<div style="margin-top:10px"><button class="btn sm sec" id="todayM">Сегодня</button></div>'}
+  </section>${calSel?dayDetail(calSel,map,todayK):'<div class="hint" style="text-align:center">Нажмите на любой день, чтобы посмотреть, что в нём было</div>'}`;
+}
+function dayDetail(k,map,todayK){
+  const [y,m,d]=k.split('-').map(Number),date=new Date(y,m-1,d),l=map[k]||[];
+  const add=k<=todayK?`<div style="margin-top:12px"><button class="btn sm" data-add="${k}">＋ Добавить запись за этот день</button></div>`:'';
+  if(!l.length)return `<section class="card" id="dayDetail"><h2>${longDate(date)}</h2><div class="empty">В этот день записей нет</div>${add}</section>`;
+  const st=stats(l),mv=moodAvg(l);
+  const tl=`<div class="tl">${l.map(e=>`<div class="tchip lv-${level(e.sys,e.dia)}"><small>${tstr(new Date(e.ts))}</small><b>${e.sys}/${e.dia}</b>${e.mood!=null?`<div>${face(e.mood,26)}</div>`:''}</div>`).join('')}</div>`;
+  const items=l.map(e=>{const lv=level(e.sys,e.dia),L=LV[lv];
+    return `<div class="eitem"><div class="rowflex" style="justify-content:space-between"><b style="font-size:1.1rem">${tstr(new Date(e.ts))}</b><span class="lv-${lv}" style="border-radius:999px;padding:4px 14px;font-weight:800">${e.sys}/${e.dia} · ${L.t}</span></div>
+      <div style="margin-top:6px">${e.pulse!=null?'❤️ пульс '+e.pulse+' &nbsp; ':''}${e.mood!=null?face(e.mood,28)+' '+MOODL[e.mood]:''}</div>
+      ${(e.meal||e.food)?`<div style="margin-top:4px">🍽 ${esc((e.meal?MEALE[e.meal]+' ':'')+mealText(e))}</div>`:''}
+      <div style="margin-top:4px">${(e.meds||[]).map(x=>`<span class="tag med">💊 ${esc(x)}</span>`).join('')}${(e.feel||[]).map(f=>`<span class="tag">${FE[f]||''} ${esc(FL[f]||f)}</span>`).join('')}</div>
+      ${e.note?`<div class="hint">📝 ${esc(e.note)}</div>`:''}
+      <div class="rowflex" style="margin-top:8px"><button class="btn sm sec" data-edit="${e.id}">Изменить</button><button class="btn sm ghost" data-del="${e.id}">Удалить</button></div></div>`}).join('');
+  return `<section class="card" id="dayDetail"><h2>${longDate(date)}</h2>
+    <div style="margin-bottom:10px">Измерений: <b>${st.n}</b> · среднее <b>${st.s}/${st.d}</b>${mv!=null?` · настроение ${face(mv,24)}`:''}</div>${tl}
+    <div style="margin-top:8px">${items}</div>${add}</section>`;
+}
+function bindCal(){
+  $('#prevM').onclick=()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1);render()};
+  $('#nextM').onclick=()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1);render()};
+  const t=$('#todayM');if(t)t.onclick=()=>{calMonth=null;calSel=null;render()};
+  $$('[data-day]').forEach(b=>b.onclick=()=>{calSel=b.dataset.day;render();const dd=$('#dayDetail');if(dd)dd.scrollIntoView({behavior:'smooth',block:'start'})});
+  $$('[data-add]').forEach(b=>b.onclick=()=>{const [y,m,d]=b.dataset.add.split('-').map(Number),n=new Date();form=newForm();form.ts=new Date(y,m-1,d,n.getHours(),n.getMinutes()).getTime();tab='rec';render();window.scrollTo(0,0)});
+  $$('[data-edit]').forEach(b=>b.onclick=()=>editEntry(b.dataset.edit));
+  $$('[data-del]').forEach(b=>b.onclick=()=>confirmBox('Удалить эту запись?','Удалить',()=>{S.deleted[b.dataset.del]=Date.now();S.entries=S.entries.filter(x=>x.id!==b.dataset.del);save();render()}));
+}
+/* ---------- графіки ---------- */
+function periodBtns(opts){return `<div class="seg noprint">${opts.map(d=>`<button data-p="${d}" class="${period===d?'on':''}">${d} дней</button>`).join('')}</div>`}
+function bindPeriod(){$$('[data-p]').forEach(b=>b.onclick=()=>{period=+b.dataset.p;render()})}
+function summaryBlock(l,days){
+  const st=stats(l);if(!st)return '<div class="empty">За этот период записей нет</div>';
+  const prev=stats(inPeriod(days,days));
+  const parts={m:'Утром (до 12:00)',d:'Днём (12–18)',e:'Вечером (после 18:00)'};
+  const pr=['m','d','e'].map(k=>{const s=stats(l.filter(e=>partOf(e)===k));return s?`<tr><td>${parts[k]}</td><td><b>${s.s}/${s.d}</b></td><td>${s.p??'—'}</td><td>${s.n}</td></tr>`:''}).join('');
+  return `<div class="stats">
+   <div class="stat"><div class="v">${st.s}/${st.d}</div><div class="l">среднее давление</div></div>
+   <div class="stat"><div class="v">${st.p??'—'}</div><div class="l">средний пульс</div></div>
+   <div class="stat"><div class="v">${st.good}%</div><div class="l">измерений в цели (&lt;${S.settings.targetSys}/${S.settings.targetDia})</div></div>
+   <div class="stat"><div class="v">${st.maxS}/${st.maxD}</div><div class="l">самое высокое</div></div>
+   <div class="stat"><div class="v">${st.minS}/${st.minD}</div><div class="l">самое низкое</div></div>
+   <div class="stat"><div class="v">${st.n}</div><div class="l">измерений за ${st.days} дн.</div></div></div>
+   ${deltaHtml(st,prev,days)}
+   ${st.high?`<div class="delta up">Высоких и очень высоких измерений: <b>${st.high}</b></div>`:''}
+   <h3>Когда давление выше</h3><table><tr><th>Время суток</th><th>Давление</th><th>Пульс</th><th>Измерений</th></tr>${pr}</table>`;
+}
+function symptomBlock(l){
+  const c={};l.forEach(e=>(e.feel||[]).forEach(f=>c[f]=(c[f]||0)+1));
+  const ks=Object.keys(c).sort((a,b)=>c[b]-c[a]);if(!ks.length)return '';
+  const mx=c[ks[0]];
+  return `<h3>Самочувствие</h3>${ks.map(k=>`<div class="bar"><span class="n">${FE[k]||''} ${esc(FL[k]||k)}</span><span class="t" style="width:${Math.max(4,Math.round(150*c[k]/mx))}px"></span><b>${c[k]}</b></div>`).join('')}`;
+}
+function medBlock(l){
+  const days=new Set(l.map(e=>dayKey(new Date(e.ts)))).size;const c={};
+  l.forEach(e=>(e.meds||[]).forEach(m=>{(c[m]=c[m]||new Set()).add(dayKey(new Date(e.ts)))}));
+  const ks=Object.keys(c);if(!ks.length)return '';
+  return `<h3>Приём лекарств (по отметкам)</h3>${ks.map(m=>`<div class="bar"><span class="n">💊 ${esc(m)}</span><b>${c[m].size} из ${days} дней</b></div>`).join('')}`;
+}
+function viewChart(){
+  const l=inPeriod(period);
+  return `<section class="card"><h2>Моё давление</h2>${periodBtns([7,14,30,90])}${summaryBlock(l,period)}</section>
+  <section class="card"><h2>График давления</h2>${bpChart(l,period)}</section>
+  <section class="card"><h2>Пульс</h2>${pulseChart(l,period)}</section>
+  <section class="card"><h2>Настроение</h2><div class="legend"><span><i style="background:#d98e04"></i>Настроение при измерении</span></div>${chart(l,period,[{k:'mood',color:'#d98e04'}],[],220,{lo:0,hi:6,step:1,fmt:v=>'',faces:true})}</section>
+  <section class="card">${symptomBlock(l)||'<div class="hint">Отмечайте самочувствие — здесь появится статистика.</div>'}${medBlock(l)}</section>
+  <div class="disc">Дневник не ставит диагнозов и не заменяет врача. Целевое давление определяет ваш врач — его можно изменить в Настройках.</div>`;
+}
+
+/* ---------- для лікаря ---------- */
+function viewDiary(){
+  const l=inPeriod(period),t=S.settings,st=stats(l);
+  const from=new Date(Date.now()-period*864e5),to=new Date();
+  let prevDay='',alt=false;
+  const rows=[...l].sort((a,b)=>b.ts-a.ts).map(e=>{
+    const d=new Date(e.ts),lv=level(e.sys,e.dia),k=dayKey(d);
+    if(k!==prevDay){alt=!alt;prevDay=k}
+    return `<tr class="${alt?'alt':''}"><td>${dshort(d)}</td><td>${tstr(d)}</td><td class="bpc" style="color:${LV[lv].c}">${e.sys}/${e.dia}</td><td>${e.pulse??''}</td><td>${e.mood!=null?face(e.mood,22)+' '+MOODL[e.mood]:''}</td><td>${e.meal||e.food?esc((e.meal?MEALE[e.meal]+' ':'')+mealText(e)):''}</td><td>${esc((e.meds||[]).join(', '))}</td><td>${esc((e.feel||[]).map(f=>FL[f]||f).join(', '))}</td><td>${esc(e.note||'')}</td><td class="noprint" style="white-space:nowrap"><button class="iconbtn" data-edit="${e.id}" aria-label="Изменить">✎</button> <button class="iconbtn" data-del="${e.id}" aria-label="Удалить">🗑</button></td></tr>`}).join('');
+  return `<section class="card noprint"><h2>🩺 Для врача</h2><div class="hint">Все измерения в одной таблице: покажите её врачу на приёме, распечатайте или отправьте ему.</div>${periodBtns([7,14,30,90])}
+   <div class="rowflex" style="margin-top:8px"><button class="btn sm" id="print">🖨 Печать / PDF</button><button class="btn sm sec" id="copy">📋 Копировать текст</button><button class="btn sm sec" id="csv">⬇ Таблица (CSV)</button></div></section>
+  <section class="card" id="report">
+   <h2>Дневник артериального давления${t.name?' — '+esc(t.name):''}</h2>
+   <div class="hint">Период: ${dstr(from)} — ${dstr(to)} · цель: ниже ${t.targetSys}/${t.targetDia} мм рт. ст.${st?` · измерений: ${st.n} · среднее ${st.s}/${st.d}, пульс ${st.p??'—'} · в цели ${st.good}%`:''}</div>
+   ${l.length?`<div class="tw" style="margin-top:10px"><table class="tbl"><tr><th>Дата</th><th>Время</th><th>Давление</th><th>Пульс</th><th>Настроение</th><th>Еда</th><th>Лекарства</th><th>Самочувствие</th><th>Заметка</th><th class="noprint"></th></tr>${rows}</table></div>
+   <h3>График</h3>${bpChart(l,period)}`:'<div class="empty">За этот период записей нет</div>'}
+  </section>
+  <div class="disc">Записи сделаны самим пациентом. Не является медицинским заключением.</div>`;
+}
+function reportText(){
+  const l=inPeriod(period),st=stats(l),t=S.settings;
+  if(!st)return 'Записей за этот период нет.';
+  let s=`Дневник артериального давления${t.name?' — '+t.name:''}\nПериод: ${period} дней, измерений: ${st.n}\nСреднее давление: ${st.s}/${st.d}, пульс: ${st.p??'—'}\nСамое высокое: ${st.maxS}/${st.maxD}, самое низкое: ${st.minS}/${st.minD}\nВ цели (<${t.targetSys}/${t.targetDia}): ${st.good}% измерений\n\nДата, время — давление, пульс — настроение — лекарства — самочувствие\n`;
+  l.forEach(e=>{const d=new Date(e.ts);s+=`${dstr(d)} ${tstr(d)} — ${e.sys}/${e.dia}, ${e.pulse??'—'}${e.mood!=null?' — '+MOODL[e.mood]:''}${(e.meal||e.food)?' — еда: '+mealText(e):''}${(e.meds||[]).length?' — '+e.meds.join(', '):''}${(e.feel||[]).length?' — '+e.feel.map(f=>FL[f]||f).join(', '):''}${e.note?' — '+e.note:''}\n`});
+  return s;
+}
+function csvText(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  let s='﻿Дата;Время;Верхнее;Нижнее;Пульс;Настроение;Еда;Лекарства;Самочувствие;Заметка\n';
+  [...S.entries].sort((a,b)=>a.ts-b.ts).forEach(e=>{const d=new Date(e.ts);s+=[dstr(d),tstr(d),e.sys,e.dia,e.pulse??'',e.mood!=null?MOODL[e.mood]:'',q(mealText(e)),q((e.meds||[]).join(', ')),q((e.feel||[]).map(f=>FL[f]||f).join(', ')),q(e.note||'')].join(';')+'\n'});
+  return s;
+}
+function download(name,text,type){
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);return true}
+  catch(e){return false}
+}
+function showCopy(title,text){
+  modal(`<h2>${esc(title)}</h2><div class="hint">Выделите всё и скопируйте.</div><textarea id="cp" style="min-height:220px;margin-top:8px">${esc(text)}</textarea><div class="rowflex" style="margin-top:10px"><button class="btn" id="mclose">Закрыть</button></div>`,()=>{$('#mclose').onclick=closeModal;const t=$('#cp');t.focus();t.select()});
+}
+function bindDiary(){
+  bindPeriod();
+  $('#print').onclick=()=>{try{window.print()}catch(e){toast('Печать не сработала. Скопируйте текст и отправьте врачу.')}};
+  $('#copy').onclick=async()=>{const t=tr(reportText());try{await navigator.clipboard.writeText(t);toast('Скопировано ✓')}catch(e){showCopy('Текст для врача',tr(t))}};
+  $('#csv').onclick=()=>{if(download(`davlenie-${dayKey(new Date())}.csv`,tr(csvText()),'text/csv;charset=utf-8'))toast('Файл сохранён');else showCopy('Таблица (CSV)',tr(csvText()))};
+  $$('[data-edit]').forEach(b=>b.onclick=()=>{
+    const e=S.entries.find(x=>x.id===b.dataset.edit);if(!e)return;
+    form={sys:String(e.sys),dia:String(e.dia),pulse:e.pulse!=null?String(e.pulse):'',meds:new Set(e.meds||[]),feel:new Set(e.feel||[]),note:e.note||'',mood:e.mood??null,meal:e.meal??null,food:e.food||'',ts:e.ts,editId:e.id};
+    tab='rec';render();window.scrollTo(0,0);
+  });
+  $$('[data-del]').forEach(b=>b.onclick=()=>confirmBox('Удалить эту запись?','Удалить',()=>{S.deleted[b.dataset.del]=Date.now();S.entries=S.entries.filter(x=>x.id!==b.dataset.del);save();render()}));
+}
+
+/* ---------- налаштування ---------- */
+function viewSet(){
+  const t=S.settings;
+  return `<section class="card"><h2>⚙️ Настройки</h2><button class="btn sm ghost" id="back">← Назад</button></section>
+  ${acctCard()}
+  <section class="card"><h3>Язык приложения</h3><div class="seg"><button data-ui="uk" class="${t.ui==='uk'?'on':''}">Українська</button><button data-ui="ru" class="${t.ui!=='uk'?'on':''}">Русский</button></div>
+   <h3>Кто ведёт дневник</h3><div class="seg">${WHOL.map(w=>`<button data-who="${w[0]}" class="${t.who===w[0]?'on':''}">${w[1]}</button>`).join('')}</div>
+   ${t.who==='other'?`<input class="field" id="scall" value="${esc(t.call)}" placeholder="Например: Анна" style="margin-top:8px"><div class="seg"><button data-g="f" class="${t.gender!=='m'?'on':''}">Она</button><button data-g="m" class="${t.gender==='m'?'on':''}">Он</button></div><div style="margin-top:8px"><button class="btn sm sec" id="saveCall">Сохранить</button></div>`:''}
+   <div class="hint">Имя подставится в приветствие и похвалу. Пишите так, как к вам обращаются.</div></section>
+  <section class="card"><h3>Имя (для отчёта врачу)</h3><input class="field" id="sname" value="${esc(t.name)}" placeholder="Например: Ирина Петровна"><div style="margin-top:8px"><button class="btn sm sec" id="saveName">Сохранить</button></div></section>
+  <section class="card"><h3>Мои лекарства</h3>${t.meds.length?t.meds.map((m,i)=>`<div class="medrow"><span>💊 ${esc(m)}</span><button class="btn sm ghost" data-rm="${i}">Убрать</button></div>`).join(''):'<div class="hint">Лекарства пока не добавлены.</div>'}
+   <div class="rowflex" style="margin-top:10px"><input class="field" id="newmed" placeholder="Название лекарства" style="flex:1;min-width:160px"><button class="btn sm" id="addm">Добавить</button></div></section>
+  <section class="card"><h3>Цель от врача (ниже)</h3><div class="rowflex"><input class="field" id="tS" inputmode="numeric" value="${t.targetSys}" style="width:100px"> / <input class="field" id="tD" inputmode="numeric" value="${t.targetDia}" style="width:100px"> мм рт. ст.</div><div class="hint">По умолчанию 135/85 — типичная граница для измерений дома. Уточните свою цель у врача.</div><div style="margin-top:8px"><button class="btn sm sec" id="saveT">Сохранить цель</button></div></section>
+  <section class="card"><h3>Язык голосового ввода</h3><div class="seg"><button data-l="uk-UA" class="${t.lang==='uk-UA'?'on':''}">Українська</button><button data-l="ru-RU" class="${t.lang==='ru-RU'?'on':''}">Русский</button></div>
+   <h3>Размер текста</h3><div class="seg">${[[0.95,'Меньше'],[1.1,'Обычный'],[1.3,'Крупнее'],[1.5,'Самый крупный']].map(x=>`<button data-fs="${x[0]}" class="${t.fs===x[0]?'on':''}">${x[1]}</button>`).join('')}</div></section>
+  <section class="card"><h3>Резервная копия</h3><div class="hint">Данные хранятся только на этом устройстве. Раз в месяц сохраняйте копию и отправляйте себе.</div>
+   <div class="rowflex" style="margin-top:8px"><button class="btn sm" id="exp">⬇ Сохранить копию</button><button class="btn sm sec" id="imp">⬆ Восстановить из копии</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>
+  <section class="card"><h3>Прочее</h3><div class="rowflex"><button class="btn sm sec" id="demo2">Добавить пример данных</button><button class="btn sm ghost" id="demoX">Убрать пример данных</button><button class="btn sm danger" id="wipe">Удалить все данные</button></div></section>
+  <section class="card"><h3>О приложении</h3><div class="hint">Личный дневник для себя и близких. Не медицинский прибор, не ставит диагнозов и не заменяет врача. Данные хранятся только на вашем устройстве.</div><div class="sig">Сделано с ❤️ · <a href="https://www.linkedin.com/in/zhannaproduct/" target="_blank" rel="noopener noreferrer">@ZhannaProduct</a></div></section>`;
+}
+function bindSet(){
+  bindAcct();
+  $('#back').onclick=()=>{tab='home';render()};
+  $('#sname').onchange=e=>{S.settings.name=e.target.value.trim();save()};
+  $('#addm').onclick=()=>{const v=$('#newmed').value.trim();if(v&&!S.settings.meds.includes(v)){S.settings.meds.push(v);save();render()}};
+  $$('[data-rm]').forEach(b=>b.onclick=()=>{const m=S.settings.meds.splice(+b.dataset.rm,1)[0];form.meds.delete(m);save();render()});
+  $('#saveT').onclick=()=>{const a=parseInt($('#tS').value,10),b=parseInt($('#tD').value,10);if(a>=100&&a<=160&&b>=60&&b<=100&&a>b){S.settings.targetSys=a;S.settings.targetDia=b;save();toast('Цель сохранена ✓')}else toast('Проверьте цифры цели')};
+  $$('[data-ui]').forEach(b=>b.onclick=()=>{setUi(b.dataset.ui);render()});
+  $$('[data-who]').forEach(b=>b.onclick=()=>{S.settings.who=b.dataset.who;save();render()});
+  $$('[data-g]').forEach(b=>b.onclick=()=>{S.settings.gender=b.dataset.g;save();render()});
+  const sc=$('#scall');if(sc){sc.onchange=e=>{S.settings.call=e.target.value.trim();save()};$('#saveCall').onclick=()=>{S.settings.call=sc.value.trim();save();toast('Сохранено ✓');render()}}
+  $('#saveName').onclick=()=>{S.settings.name=$('#sname').value.trim();save();toast('Сохранено ✓')};
+  $$('[data-l]').forEach(b=>b.onclick=()=>{S.settings.lang=b.dataset.l;save();render()});
+  $$('[data-fs]').forEach(b=>b.onclick=()=>{S.settings.fs=+b.dataset.fs;save();render()});
+  $('#exp').onclick=()=>{const j=JSON.stringify(S);if(download(`davlenie-kopiya-${dayKey(new Date())}.json`,j,'application/json'))toast('Копия сохранена');else showCopy('Резервная копия',j)};
+  $('#imp').onclick=()=>$('#file').click();
+  $('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{
+    const o=JSON.parse(r.result);if(!Array.isArray(o.entries))throw 0;
+    const ids=new Set(S.entries.map(x=>x.id));let n=0;o.entries.forEach(x=>{if(x&&x.id&&!ids.has(x.id)&&x.sys&&x.dia){x.mt=Date.now();S.entries.push(x);n++}});
+    if(o.settings&&!S.settings.meds.length)S.settings=Object.assign({},DEF,o.settings);
+    save();toast(`Восстановлено записей: ${n}`);render();
+  }catch(err){toast('Это не похоже на файл копии')}};r.readAsText(f)};
+  $('#demo2').onclick=()=>{addDemo();toast('Пример добавлен');render()};
+  $('#demoX').onclick=()=>{S.entries=S.entries.filter(e=>!e.demo);save();toast('Пример убран');render()};
+  $('#wipe').onclick=()=>confirmBox('Удалить ВСЕ записи? Это нельзя отменить.','Удалить всё',()=>{S.entries.forEach(e=>{if(!e.demo)S.deleted[e.id]=Date.now()});S.entries=[];save();lastResult=null;toast('Данные удалены');render()});
+}
+function addDemo(){
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const med=S.settings.meds[0]||tr('Утренняя таблетка');
+  const now=new Date(),slots=[[7,40],[13,30],[21,0],[10,30],[17,0]];
+  for(let i=29;i>=0;i--){
+    const n=3+Math.floor(rnd()*3);
+    slots.slice(0,n).forEach(([hr,mn])=>{
+      const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i,hr,mn+Math.floor(rnd()*20));
+      if(d.getTime()>Date.now())return;
+      const trend=(29-i)/29,morning=hr<10;
+      const sy=Math.round(152-18*trend+(hr<10?8:hr>=20?-3:0)+(rnd()-.5)*16),dd=Math.round(94-10*trend+(rnd()-.5)*8);
+      const mood=Math.max(1,Math.min(5,Math.round(4.3-(sy-135)/18+(hr>=20?-0.5:0)+(rnd()-.5)*1.2)));
+      const feel=[];if(sy>155&&rnd()>.4)feel.push('head');if(rnd()>.92)feel.push('dizzy');if(sy<135&&rnd()>.6)feel.push('good');
+      S.entries.push({id:'demo'+uid(),demo:1,ts:d.getTime(),sys:sy,dia:dd,pulse:Math.round(66+rnd()*14),mood,meds:morning&&rnd()>.12?[med]:[],feel,note:''});
+    });
+  }
+  save();
+}
+
+/* ---------- вікна ---------- */
+function modal(html,bind){const m=$('#modal');m.innerHTML=`<div class="mbox">${html}</div>`;m.classList.add('show');if(bind)bind()}
+function closeModal(){const m=$('#modal');m.classList.remove('show');m.innerHTML=''}
+function confirmBox(msg,yes,cb){modal(`<h2>${esc(msg)}</h2><div class="rowflex"><button class="btn danger" id="y">${esc(yes)}</button><button class="btn ghost" id="n">Отмена</button></div>`,()=>{$('#y').onclick=()=>{closeModal();cb()};$('#n').onclick=closeModal})}
+function askText(title,ph,cb){modal(`<h2>${esc(title)}</h2><input class="field" id="ask" placeholder="${esc(ph)}"><div class="rowflex" style="margin-top:12px"><button class="btn" id="ok">Добавить</button><button class="btn ghost" id="no">Отмена</button></div>`,()=>{const i=$('#ask');i.focus();const go=()=>{const v=i.value;closeModal();cb(v)};$('#ok').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};$('#no').onclick=closeModal})}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+
+/* ---------- язык (укр/рус) и обращение ---------- */
+const WHO={mama:['мама','мамо','f'],babushka:['бабушка','бабусю','f'],papa:['папа','тату','m'],dedushka:['дедушка','дідусю','m']};
+const WHOL=[['mama','Мама'],['babushka','Бабушка'],['papa','Папа'],['dedushka','Дедушка'],['other','Своё имя']];
+const CY='А-Яа-яЁёІіЇїЄєҐґ';
+/* женский → мужской род */
+const GEN_RU=[['настоящая аккуратистка','настоящий аккуратист'],['приняла','принял'],['выпила','выпил'],['измерила','измерил'],['записала','записал'],['Записала','Записал'],['Услышала','Услышал'],['услышала','услышал'],['разобрала','разобрал'],['Умница','Умник'],['умница','умник'],['красавица','красавец'],['волновалась','волновался'],['ела','ел']];
+const GEN_UK=[['справжня акуратистка','справжній акуратист'],['прийняла','прийняв'],['випила','випив'],['виміряла','виміряв'],['записала','записав'],['Записала','Записав'],['Почула','Почув'],['почула','почув'],['розібрала','розібрав'],['Розумниця','Розумник'],['розумниця','розумник'],['красуня','красень'],['хвилювалась','хвилювався'],['їла','їв']];
+/* русский → украинский */
+const UKD=[
+['Дневник давления','Щоденник тиску'],['Настройки','Налаштування'],['Настройках','Налаштуваннях'],
+['Не удалось сохранить на этом устройстве. Сделайте резервную копию в','Не вдалося зберегти на цьому пристрої. Зробіть резервну копію в'],
+['января','січня'],['февраля','лютого'],['марта','березня'],['апреля','квітня'],['мая','травня'],['июня','червня'],['июля','липня'],['августа','серпня'],['сентября','вересня'],['октября','жовтня'],['ноября','листопада'],['декабря','грудня'],
+['воскресенье','неділя'],['понедельник','понеділок'],['вторник','вівторок'],['среда','середа'],['четверг','четвер'],['пятница','п’ятниця'],['суббота','субота'],['Вс','Нд'],
+['Январь','Січень'],['Февраль','Лютий'],['Март','Березень'],['Апрель','Квітень'],['Май','Травень'],['Июнь','Червень'],['Июль','Липень'],['Август','Серпень'],['Сентябрь','Вересень'],['Октябрь','Жовтень'],['Ноябрь','Листопад'],['Декабрь','Грудень'],
+['Предыдущий месяц','Попередній місяць'],['Следующий месяц','Наступний місяць'],
+['Хорошо','Добре'],['Болит голова','Болить голова'],['Кружится голова','Паморочиться голова'],['Слабость','Слабкість'],['Сердцебиение','Серцебиття'],['Шум в ушах','Шум у вухах'],['Отёки','Набряки'],['Тревога','Тривога'],['Тошнота','Нудота'],['Боль в груди','Біль у грудях'],
+['Отличное','Відмінний'],['Хорошее','Добрий'],['Так себе','Так собі'],['Плохое','Поганий'],['Очень плохое','Дуже поганий'],
+['Завтрак','Сніданок'],['Обед','Обід'],['Ужин','Вечеря'],['Перекус','Перекус'],
+['В норме','У нормі'],['Немного выше нормы','Трохи вище норми'],['Высокое','Високий'],['Очень высокое','Дуже високий'],['Низкое','Низький'],
+['Отлично, давление в пределах цели. Так держать!','Чудово, тиск у межах цілі. Так тримати!'],
+['Немного повышено. Посидите спокойно 5 минут и при необходимости измерьте ещё раз.','Трохи підвищений. Посидьте спокійно 5 хвилин і за потреби виміряйте ще раз.'],
+['Высокое. Отдохните, измерьте ещё раз через 10–15 минут. Если так и остаётся — скажите врачу.','Високий. Відпочиньте, виміряйте ще раз через 10–15 хвилин. Якщо так і залишається — скажіть лікарю.'],
+['Очень высокое! Сядьте, отдохните 5 минут и измерьте ещё раз. Если давление не снижается, или есть боль в груди, сильная головная боль, слабость в руке или ноге, нарушена речь — немедленно звоните 112.','Дуже високий! Сядьте, відпочиньте 5 хвилин і виміряйте ще раз. Якщо тиск не знижується, або є біль у грудях, сильний головний біль, слабкість у руці чи нозі, порушене мовлення — негайно телефонуйте 112.'],
+['Низкое давление. Если кружится голова — присядьте, выпейте воды. Расскажите об этом врачу.','Низький тиск. Якщо паморочиться голова — присядьте, випийте води. Розкажіть про це лікарю.'],
+['Боль в груди — если не проходит, звоните 112.','Біль у грудях — якщо не минає, телефонуйте 112.'],
+['Записано:','Записано:'],['Понятно','Зрозуміло'],['А вы знали?','А ви знали?'],
+['Доброй ночи','Доброї ночі'],['Доброе утро','Доброго ранку'],['Добрый день','Добрий день'],['Добрый вечер','Добрий вечір'],
+['Сказать голосом','Сказати голосом'],
+['Скажите одной фразой, например: «Сто тридцать на восемьдесят пять, пульс семьдесят два, выпила таблетку, голова немного болит»','Скажіть однією фразою, наприклад: «Сто тридцять на вісімдесят п’ять, пульс сімдесят два, випила таблетку, голова трохи болить»'],
+['Если микрофон не работает: нажмите сюда и продиктуйте клавиатурой планшета (значок 🎤 на клавиатуре) или напишите фразу','Якщо мікрофон не працює: натисніть сюди й продиктуйте клавіатурою (значок 🎤 на клавіатурі) або напишіть фразу'],
+['Заполнить поля из фразы','Заповнити поля з фрази'],
+['Изменение записи','Зміна запису'],['Давление и пульс','Тиск і пульс'],
+['Верхнее','Верхній'],['Нижнее','Нижній'],['верхнее','верхній'],['нижнее','нижній'],
+['(большая цифра)','(велика цифра)'],['(меньшая цифра)','(менша цифра)'],['(ударов в минуту)','(ударів за хвилину)'],
+['Когда измерено','Коли виміряно'],['Лекарства, которые приняла','Ліки, які прийняла'],['добавить лекарство','додати ліки'],
+['Что ела','Що їла'],['что ела','що їла'],['Например: суп, хлеб, чай','Наприклад: суп, хліб, чай'],
+['Надиктовать','Надиктувати'],['заметку','нотатку'],['Настроение сейчас','Настрій зараз'],['Как самочувствие','Яке самопочуття'],['Заметка','Нотатка'],
+['Что ела, волновалась ли, была ли нагрузка…','Що їла, чи хвилювалась, чи було навантаження…'],
+['Сохранить изменения','Зберегти зміни'],['Сохранить запись','Зберегти запис'],['Отменить изменение','Скасувати зміну'],
+['Сегодня','Сьогодні'],['Вчера','Учора'],['меньше','менше'],['больше','більше'],
+['Название лекарства','Назва ліків'],['Например: Лозап 50 мг','Наприклад: Лозап 50 мг'],
+['Сначала напишите или надиктуйте фразу','Спочатку напишіть або надиктуйте фразу'],
+['Введите верхнее и нижнее давление.','Введіть верхній і нижній тиск.'],
+['Проверьте цифры: такие значения очень необычны. Верхнее — от 60 до 260, нижнее — от 30 до 160.','Перевірте цифри: такі значення дуже незвичні. Верхній — від 60 до 260, нижній — від 30 до 160.'],
+['Верхнее давление должно быть больше нижнего. Возможно, цифры перепутаны местами.','Верхній тиск має бути більшим за нижній. Можливо, цифри переплутані місцями.'],
+['Проверьте пульс: обычно он от 40 до 180.','Перевірте пульс: зазвичай він від 40 до 180.'],
+['Сохранено ✓','Збережено ✓'],
+['Отличные цифры! Сердце тебе аплодирует 👏','Чудові цифри! Серце тобі аплодує 👏'],
+['Вот это результат! Так держать,','Оце результат! Так тримати,'],
+['Цифры — загляденье! Не стыдно показать и врачу 😎','Цифри — просто чудові! Не соромно показати й лікарю 😎'],
+['Пятёрка с плюсом! Давление сегодня в прекрасном настроении 🎓','П’ятірка з плюсом! Тиск сьогодні в чудовому настрої 🎓'],
+['Ну просто красавица! Даже тонометр улыбнулся 😄','Ну просто красуня! Навіть тонометр усміхнувся 😄'],
+['Ты молодец, что измерила и записала — это самое важное! 💪','Ти молодець, що виміряла й записала — це найважливіше! 💪'],
+['Чуть выше цели — не беда, главное, что ты следишь за собой. Так держать! 🌷','Трохи вище цілі — не біда, головне, що ти стежиш за собою. Так тримати! 🌷'],
+['Записано! Дневник растёт, а врач будет доволен 📖','Записано! Щоденник росте, а лікар буде задоволений 📖'],
+['Умница! Каждое измерение — шаг к хорошему самочувствию ✨','Розумниця! Кожне вимірювання — крок до гарного самопочуття ✨'],
+['Молодец, что измерила! Если слабость — присядь и выпей водички 💧','Молодець, що виміряла! Якщо слабкість — присядь і випий водички 💧'],
+['Ты умница, что измерила и записала. Это очень помогает врачу 💛','Ти розумниця, що виміряла й записала. Це дуже допомагає лікарю 💛'],
+['Твоё сердце бьётся около 100 000 раз в сутки — и ни разу не попросило выходной! ❤️','Твоє серце б’ється близько 100 000 разів на добу — і жодного разу не попросило вихідного! ❤️'],
+['За сутки сердце перекачивает около 7 000 литров крови — как небольшая цистерна 🚰','За добу серце перекачує близько 7 000 літрів крові — як невелика цистерна 🚰'],
+['Кровь делает полный круг по телу примерно за минуту. Скоростная трасса! 🏎','Кров робить повне коло тілом приблизно за хвилину. Швидкісна траса! 🏎'],
+['Верхнее число — давление, когда сердце сжимается, нижнее — когда расслабляется. Два числа — два «такта» сердца 🎵','Верхнє число — тиск, коли серце стискається, нижнє — коли розслаблюється. Два числа — два «такти» серця 🎵'],
+['Давление в течение дня естественно «гуляет»: ночью обычно ниже, а утром растёт. Поэтому несколько измерений в день — это умно 🧠','Тиск упродовж дня природно «гуляє»: вночі зазвичай нижчий, а вранці росте. Тому кілька вимірювань на день — це розумно 🧠'],
+['Манжетой давление научились измерять в 1896 году — итальянский врач Рива-Роччи придумал такой прибор. А у тебя уже электронный! 🤖','Манжетою тиск навчилися вимірювати 1896 року — італійський лікар Ріва-Роччі придумав такий прилад. А в тебе вже електронний! 🤖'],
+['Во время измерения лучше помолчать: разговор может слегка поднять цифры. Тонометру — тишина, а болтать будем потом ☕','Під час вимірювання краще помовчати: розмова може трохи підняти цифри. Тонометру — тиша, а базікати будемо потім ☕'],
+['Сердце размером примерно с кулак — а работает без остановки всю жизнь. Вот трудяга! 💪','Серце розміром приблизно з кулак — а працює без зупинки все життя. Ото трудяга! 💪'],
+['Перед измерением полезно посидеть спокойно минут пять — так цифры получаются точнее 🪑','Перед вимірюванням корисно посидіти спокійно хвилин п’ять — так цифри виходять точнішими 🪑'],
+['Небольшая разница между левой и правой рукой — обычное дело. Главное — всегда мерить на одной и той же 👍','Невелика різниця між лівою та правою рукою — звичайна річ. Головне — завжди міряти на одній і тій самій 👍'],
+['Врачу важнее картина за несколько недель, чем одно случайное измерение. Твой дневник — как раз такая картина 📖','Лікарю важливіша картина за кілька тижнів, ніж одне випадкове вимірювання. Твій щоденник — якраз така картина 📖'],
+['Рука при измерении должна лежать на уровне сердца — тогда цифры точнее 📏','Рука під час вимірювання має лежати на рівні серця — тоді цифри точніші 📏'],
+['Спокойные медленные вдохи помогают расслабиться. Пара минут тишины перед измерением — и всё в порядке 🧘','Спокійні повільні вдихи допомагають розслабитись. Пара хвилин тиші перед вимірюванням — і все гаразд 🧘'],
+['Первая запись в дневнике! Начало положено!','Перший запис у щоденнику! Початок покладено!'],
+['Уже','Уже'],['подряд ведёшь дневник — вот это характер!','поспіль ведеш щоденник — оце характер!'],
+['Сегодня уже','Сьогодні вже'],['настоящая аккуратистка!','справжня акуратистка!'],
+['день','день'],['дня','дні'],['дней','днів'],
+['измерение','вимірювання'],['измерения','вимірювання'],['измерений','вимірювань'],['измер.','вимір.'],
+['Слушаю… говорите (нажмите, чтобы остановить)','Слухаю… говоріть (натисніть, щоб зупинити)'],
+['Слушаю… (нажмите, чтобы остановить)','Слухаю… (натисніть, щоб зупинити)'],
+['В этом окне микрофон недоступен.','У цьому вікні мікрофон недоступний.'],
+['Нажмите на поле ниже и используйте значок','Натисніть на поле нижче й використайте значок'],
+['на клавиатуре планшета','на клавіатурі'],['получится то же самое.','вийде те саме.'],['Затем нажмите','Потім натисніть'],
+['Не удалось запустить микрофон','Не вдалося запустити мікрофон'],
+['Браузер не разрешил микрофон (откройте страницу в Chrome или Safari и разрешите доступ).','Браузер не дозволив мікрофон (відкрийте сторінку в Chrome або Safari та дозвольте доступ).'],
+['Разрешите доступ к микрофону в настройках браузера.','Дозвольте доступ до мікрофона в налаштуваннях браузера.'],
+['Ничего не услышала. Нажмите ещё раз и говорите сразу.','Нічого не почула. Натисніть ще раз і говоріть одразу.'],
+['Для распознавания нужен интернет.','Для розпізнавання потрібен інтернет.'],['Микрофон не найден.','Мікрофон не знайдено.'],
+['Добавлено в заметку','Додано в нотатку'],['Добавлено: что ела','Додано: що їла'],['Добавлено:','Додано:'],
+['самочувствие:','самопочуття:'],['лекарства:','ліки:'],['настроение:','настрій:'],['еда:','їжа:'],
+['Слышу:','Чую:'],['Услышала:','Почула:'],['Записала в поля:','Записала в поля:'],
+['Проверьте цифры и нажмите «Сохранить запись».','Перевірте цифри й натисніть «Зберегти запис».'],
+['Цифры давления не разобрала.','Цифри тиску не розібрала.'],
+['Попробуйте ещё раз: «сто тридцать на восемьдесят» — или введите кнопками.','Спробуйте ще раз: «сто тридцять на вісімдесят» — або введіть кнопками.'],
+['только что','щойно'],['мин назад','хв тому'],['ч назад','год тому'],
+['Утро','Ранок'],['День','День'],['Вечер','Вечір'],['утро','ранок'],['вечер','вечір'],
+['Утром (до 12:00)','Вранці (до 12:00)'],['Днём (12–18)','Удень (12–18)'],['Вечером (после 18:00)','Ввечері (після 18:00)'],
+['Среднее настроение:','Середній настрій:'],['К вечеру настроение чаще','Надвечір настрій частіше'],['ухудшается','погіршується'],['улучшается','покращується'],
+['В течение дня настроение держится','Упродовж дня настрій тримається'],['примерно ровно','приблизно рівно'],
+['Отмечайте настроение при каждом измерении — здесь появится картина дня.','Позначайте настрій при кожному вимірюванні — тут з’явиться картина дня.'],
+['Привет,','Привіт,'],['Давай померяем давление!','Давай виміряємо тиск!'],
+['Тонометр уже заскучал без тебя 😄','Тонометр уже засумував без тебе 😄'],
+['Руку на стол — и посмотрим, как у нас дела 💪','Руку на стіл — і подивимось, як у нас справи 💪'],
+['Давление само себя не померяет. Но мы справимся! 😎','Тиск сам себе не виміряє. Але ми впораємось! 😎'],
+['Посиди минутку спокойно — и померяем. Ты у нас молодец! 🌷','Посидь хвилинку спокійно — і виміряємо. Ти в нас молодець! 🌷'],
+['Тонометр готов, цифры ждут. Не подведём! 😉','Тонометр готовий, цифри чекають. Не підведемо! 😉'],
+['Раз-два — и цифры готовы. Даже чай не успеет остыть ☕','Раз-два — і цифри готові. Навіть чай не встигне охолонути ☕'],
+['Доброе утро! Сначала давление, потом все остальные дела ☀️','Доброго ранку! Спочатку тиск, потім усі інші справи ☀️'],
+['Утро, чай, тонометр — классика жанра 😄','Ранок, чай, тонометр — класика жанру 😄'],
+['Минутка отдыха и тонометр — отличный перерыв 🌤','Хвилинка відпочинку й тонометр — чудова перерва 🌤'],
+['Обед не за горами, а давление ждёт своей очереди 🍲','Обід не за горами, а тиск чекає своєї черги 🍲'],
+['Вечер — самое время узнать, как день прошёл для давления 🌙','Вечір — саме час дізнатись, як день минув для тиску 🌙'],
+['Последнее измерение на сегодня — и можно отдыхать 🛋','Останнє вимірювання на сьогодні — і можна відпочивати 🛋'],
+['Сегодня уже измерений:','Сьогодні вже вимірювань:'],['молодец!','молодець!'],
+['Записать давление','Записати тиск'],
+['Добро пожаловать!','Ласкаво просимо!'],
+['1. На вкладке «Записать» добавьте свои лекарства (кнопка «＋ добавить лекарство»).','1. На вкладці «Записати» додайте свої ліки (кнопка «＋ додати ліки»).'],
+['2. Измерьте давление и запишите — цифрами или голосом. Можно измерять несколько раз в день.','2. Виміряйте тиск і запишіть — цифрами або голосом. Можна вимірювати кілька разів на день.'],
+['3. Здесь, на «Главной», появится картина: давление, настроение и самочувствие по дням.','3. Тут, на «Головній», з’явиться картина: тиск, настрій і самопочуття по днях.'],
+['4. Вкладка «Врачу» — таблица всех измерений, которую можно показать врачу.','4. Вкладка «Лікарю» — таблиця всіх вимірювань, яку можна показати лікарю.'],
+['Посмотреть на примере','Подивитись на прикладі'],
+['Главная','Головна'],['Записать','Записати'],['Календарь','Календар'],['Врачу','Лікарю'],['Графики','Графіки'],
+['Последнее измерение','Останнє вимірювання'],['Сегодня измерений ещё не было.','Сьогодні вимірювань ще не було.'],
+['среднее','середнє'],['измерений в цели','вимірювань у цілі'],
+['По сравнению с предыдущими','Порівняно з попередніми'],['без изменений','без змін'],['↓ ниже','↓ нижче'],['↑ выше','↑ вище'],
+['По дням: давление и настроение','По днях: тиск і настрій'],
+['Цвет — давление, смайлик — настроение. Видно, как менялось в течение дня.','Колір — тиск, смайлик — настрій. Видно, як змінювалося впродовж дня.'],
+['Отмечайте самочувствие при измерении — здесь появится статистика.','Позначайте самопочуття при вимірюванні — тут з’явиться статистика.'],
+['Отмечайте самочувствие — здесь появится статистика.','Позначайте самопочуття — тут з’явиться статистика.'],
+['Дневник не ставит диагнозов и не заменяет врача.','Щоденник не ставить діагнозів і не замінює лікаря.'],
+['Целевое давление определяет ваш врач — его можно изменить в','Цільовий тиск визначає ваш лікар — його можна змінити в'],
+['Пока нет данных за этот период','Поки немає даних за цей період'],['пунктир — ваша цель','пунктир — ваша ціль'],
+['График за','Графік за'],
+['среднее давление','середній тиск'],['средний пульс','середній пульс'],['самое высокое','найвищий'],['самое низкое','найнижчий'],
+['Высоких и очень высоких измерений:','Високих і дуже високих вимірювань:'],
+['Когда давление выше','Коли тиск вищий'],['Время суток','Час доби'],
+['Приём лекарств (по отметкам)','Прийом ліків (за відмітками)'],['из','з'],
+['Моё давление','Мій тиск'],['График давления','Графік тиску'],['Настроение при измерении','Настрій при вимірюванні'],
+['Давление','Тиск'],['давление','тиск'],['Настроение','Настрій'],['настроение','настрій'],['Самочувствие','Самопочуття'],['самочувствие','самопочуття'],
+['Пульс','Пульс'],['Измерений','Вимірювань'],['Измерение','Вимірювання'],['Утренняя таблетка','Ранкова таблетка'],['Лекарства','Ліки'],['лекарства','ліки'],['Еда','Їжа'],
+['За этот период записей нет','За цей період записів немає'],
+['Для врача','Для лікаря'],
+['Все измерения в одной таблице: покажите её врачу на приёме, распечатайте или отправьте ему.','Усі вимірювання в одній таблиці: покажіть її лікарю на прийомі, роздрукуйте або надішліть йому.'],
+['Печать / PDF','Друк / PDF'],['Копировать текст','Копіювати текст'],['Таблица (CSV)','Таблиця (CSV)'],
+['Дневник артериального давления','Щоденник артеріального тиску'],['Период:','Період:'],['цель: ниже','ціль: нижче'],['в цели','у цілі'],
+['Дата','Дата'],['Время','Час'],['График','Графік'],
+['Записи сделаны самим пациентом. Не является медицинским заключением.','Записи зроблено самим пацієнтом. Не є медичним висновком.'],
+['Изменить','Змінити'],['Удалить','Видалити'],
+['Записей за этот период нет.','Записів за цей період немає.'],['Среднее давление:','Середній тиск:'],['Самое высокое:','Найвищий:'],['самое низкое:','найнижчий:'],
+['В цели (<','У цілі (<'],['% измерений','% вимірювань'],
+['Дата, время — давление, пульс — настроение — лекарства — самочувствие','Дата, час — тиск, пульс — настрій — ліки — самопочуття'],
+['Выделите всё и скопируйте.','Виділіть усе й скопіюйте.'],['Закрыть','Закрити'],['Текст для врача','Текст для лікаря'],['Резервная копия','Резервна копія'],
+['Печать не сработала. Скопируйте текст и отправьте врачу.','Друк не спрацював. Скопіюйте текст і надішліть лікарю.'],
+['Скопировано ✓','Скопійовано ✓'],['Файл сохранён','Файл збережено'],
+['Цвет рамки — давление:','Колір рамки — тиск:'],['норма','норма'],['чуть выше','трохи вище'],['высокое','високий'],['очень высокое','дуже високий'],['низкое','низький'],
+['За месяц:','За місяць:'],['В этом месяце записей пока нет.','У цьому місяці записів поки немає.'],
+['Нажмите на любой день, чтобы посмотреть, что в нём было','Натисніть на будь-який день, щоб побачити, що в ньому було'],
+['Добавить запись за этот день','Додати запис за цей день'],['В этот день записей нет','Цього дня записів немає'],['Измерений:','Вимірювань:'],
+['Удалить эту запись?','Видалити цей запис?'],['Отмена','Скасувати'],['Добавить','Додати'],
+['Удалить все данные','Видалити всі дані'],['Удалить ВСЕ записи? Это нельзя отменить.','Видалити ВСІ записи? Це не можна скасувати.'],['Удалить всё','Видалити все'],['Данные удалены','Дані видалено'],
+['Имя (для отчёта врачу)','Ім’я (для звіту лікарю)'],['Например: Ирина Петровна','Наприклад: Ірина Петрівна'],
+['Мои лекарства','Мої ліки'],['Убрать','Прибрати'],['Лекарства пока не добавлены.','Ліки поки не додано.'],
+['Цель от врача (ниже)','Ціль від лікаря (нижче)'],
+['По умолчанию 135/85 — типичная граница для измерений дома. Уточните свою цель у врача.','За замовчуванням 135/85 — типова межа для вимірювань удома. Уточніть свою ціль у лікаря.'],
+['Сохранить цель','Зберегти ціль'],['Цель сохранена ✓','Ціль збережено ✓'],['Проверьте цифры цели','Перевірте цифри цілі'],
+['Язык голосового ввода','Мова голосового вводу'],['Размер текста','Розмір тексту'],['Меньше','Менше'],['Обычный','Звичайний'],['Крупнее','Більший'],['Самый крупный','Найбільший'],
+['Данные хранятся только на этом устройстве. Раз в месяц сохраняйте копию и отправляйте себе.','Дані зберігаються лише на цьому пристрої. Раз на місяць зберігайте копію й надсилайте собі.'],
+['Сохранить копию','Зберегти копію'],['Сохранить','Зберегти'],['Восстановить из копии','Відновити з копії'],['Прочее','Інше'],
+['Добавить пример данных','Додати приклад даних'],['Убрать пример данных','Прибрати приклад даних'],['Пример добавлен','Приклад додано'],['Пример убран','Приклад прибрано'],
+['Копия сохранена','Копію збережено'],['Восстановлено записей:','Відновлено записів:'],['Это не похоже на файл копии','Це не схоже на файл копії'],
+['Язык приложения','Мова застосунку'],['Кто ведёт дневник','Хто веде щоденник'],
+['Бабушка','Бабуся'],['Папа','Тато'],['Дедушка','Дідусь'],['Своё имя','Своє ім’я'],['Как к вам обращаться?','Як до вас звертатися?'],['Например: Анна','Наприклад: Анна'],['Готово','Готово'],['Она','Вона'],['Он','Він'],
+
+['Имя подставится в приветствие и похвалу. Пишите так, как к вам обращаются.','Ім’я підставиться у привітання та похвалу. Пишіть так, як до вас звертаються (наприклад, Анно, Андрію).'],
+['Кто будет вести дневник?','Хто буде вести щоденник?'],
+['О приложении','Про застосунок'],
+['Личный дневник для себя и близких. Не медицинский прибор, не ставит диагнозов и не заменяет врача. Данные хранятся только на вашем устройстве.','Особистий щоденник для себе та близьких. Не медичний прилад, не ставить діагнозів і не замінює лікаря. Дані зберігаються лише на вашому пристрої.'],
+['Сделано с','Зроблено з'],
+['Аккаунт (по желанию)','Акаунт (за бажанням)'],['Аккаунт','Акаунт'],['Вы вошли как','Ви увійшли як'],['Синхронизирую…','Синхронізую…'],['Синхронизировано в','Синхронізовано о'],['Нет связи с сервером. Записи сохранены на устройстве и отправятся позже.','Немає зв’язку із сервером. Записи збережено на пристрої й надішлуться пізніше.'],['Нужно войти заново.','Потрібно увійти знову.'],['Не удалось синхронизировать. Записи на устройстве целы. Попробуйте позже.','Не вдалося синхронізувати. Записи на пристрої цілі. Спробуйте пізніше.'],['Записи синхронизируются автоматически.','Записи синхронізуються автоматично.'],['Синхронизировать сейчас','Синхронізувати зараз'],['Выйти','Вийти'],['Удалить мои данные с сервера','Видалити мої дані із сервера'],['Войдите, чтобы записи сохранялись на сервере и были на всех ваших устройствах. Без входа приложение работает как раньше: записи хранятся только на этом устройстве.','Увійдіть, щоб записи зберігалися на сервері й були на всіх ваших пристроях. Без входу застосунок працює як раніше: записи зберігаються лише на цьому пристрої.'],['Электронная почта','Електронна пошта'],['Пароль (не меньше 6 символов)','Пароль (не менше 6 символів)'],['Я разрешаю хранить мои записи на сервере (их вижу только я)','Я дозволяю зберігати мої записи на сервері (їх бачу лише я)'],['Войти','Увійти'],['Создать аккаунт','Створити акаунт'],['Забыли пароль?','Забули пароль?'],['Новый пароль','Новий пароль'],['Не меньше 6 символов','Не менше 6 символів'],['Сохранить пароль','Зберегти пароль'],['Пароль изменён ✓','Пароль змінено ✓'],['Вы вошли ✓','Ви увійшли ✓'],['Вы вышли','Ви вийшли'],['Удалить все ваши записи с сервера? На этом устройстве они останутся. Вы выйдете из аккаунта.','Видалити всі ваші записи із сервера? На цьому пристрої вони залишаться. Ви вийдете з акаунта.'],['Данные на сервере удалены','Дані на сервері видалено'],['Не получилось удалить. Попробуйте позже.','Не вдалося видалити. Спробуйте пізніше.'],['Почта подтверждена ✓ Вы вошли.','Пошту підтверджено ✓ Ви увійшли.'],['Почта подтверждена ✓ Теперь войдите.','Пошту підтверджено ✓ Тепер увійдіть.'],['Ссылка устарела. Запросите письмо заново.','Посилання застаріло. Запросіть лист заново.'],['Не удалось связаться с сервером. Проверьте интернет.','Не вдалося зв’язатися із сервером. Перевірте інтернет.'],['Сначала подтвердите почту: откройте письмо и нажмите на ссылку в нём.','Спочатку підтвердіть пошту: відкрийте лист і натисніть на посилання в ньому.'],['Эта почта уже зарегистрирована. Нажмите «Войти» или «Забыли пароль?».','Ця пошта вже зареєстрована. Натисніть «Увійти» або «Забули пароль?».'],['Пароль слишком короткий: нужно не меньше 6 символов.','Пароль закороткий: потрібно не менше 6 символів.'],['Неверная почта или пароль.','Невірна пошта або пароль.'],['Вход не подключён на этом сайте (включите Identity в Netlify).','Вхід не підключено на цьому сайті (увімкніть Identity в Netlify).'],['Не получилось. Попробуйте ещё раз позже.','Не вийшло. Спробуйте ще раз пізніше.'],['Входим…','Входимо…'],['Создаём аккаунт…','Створюємо акаунт…'],['Введите почту и пароль.','Введіть пошту та пароль.'],['Поставьте галочку согласия.','Поставте пташку згоди.'],['Готово! Мы отправили письмо: откройте его и нажмите на ссылку, чтобы подтвердить почту. Потом нажмите «Войти».','Готово! Ми надіслали лист: відкрийте його й натисніть на посилання, щоб підтвердити пошту. Потім натисніть «Увійти».'],['Введите почту, на которую зарегистрированы.','Введіть пошту, на яку зареєстровані.'],['Письмо для смены пароля отправлено. Проверьте почту (и папку «Спам»).','Лист для зміни пароля надіслано. Перевірте пошту (і папку «Спам»).'],['Назад','Назад']
+];
+let _re=null,_map=null,_lang=null,_gre={ru:null,uk:null};
+const _esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function _build(){
+  _map={};UKD.forEach(([a,b])=>{if(!(a in _map))_map[a]=b});
+  const keys=Object.keys(_map).sort((a,b)=>b.length-a.length);
+  _re=new RegExp('(^|[^'+CY+'])('+keys.map(_esc).join('|')+')(?![' +CY+'])','g');
+  [['ru',GEN_RU],['uk',GEN_UK]].forEach(([l,g])=>{
+    const gm={};g.forEach(([a,b])=>gm[a]=b);
+    const ks=Object.keys(gm).sort((a,b)=>b.length-a.length);
+    _gre[l]={m:gm,re:new RegExp('(^|[^'+CY+'])('+ks.map(_esc).join('|')+')(?![' +CY+'])','g')};
+  });
+}
+function uiLang(){return S.settings.ui==='uk'?'uk':'ru'}
+function whoInfo(){
+  const t=S.settings,w=WHO[t.who];
+  if(w)return {ru:w[0],uk:w[1],g:w[2]};
+  const c=(t.call||'').trim(),g=t.gender==='m'?'m':'f';
+  return {ru:c||(g==='m'?'дорогой':'дорогая'),uk:c||(g==='m'?'любий':'люба'),g};
+}
+function tr(s){
+  if(typeof s!=='string'||!/[А-Яа-яЁёІіЇїЄє]/.test(s))return s;
+  if(!_re)_build();
+  const L=uiLang(),w=whoInfo();
+  s=s.replace(/(^|[^А-Яа-яЁё])мама(?![А-Яа-яЁё])/g,'$1\u0001');
+  if(L==='uk')s=s.replace(_re,(m,p,k)=>p+_map[k]);
+  if(w.g==='m'){const g=_gre[L];s=s.replace(g.re,(m,p,k)=>p+g.m[k])}
+  return s.replace(/\u0001/g,w[L]);
+}
+(function(){
+  const ih=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+  Object.defineProperty(Element.prototype,'innerHTML',{get:ih.get,set(v){ih.set.call(this,typeof v==='string'?tr(v):v)},configurable:true});
+  const tc=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');
+  Object.defineProperty(Node.prototype,'textContent',{get:tc.get,set(v){tc.set.call(this,typeof v==='string'?tr(v):v)},configurable:true});
+  const sa=Element.prototype.setAttribute;
+  Element.prototype.setAttribute=function(n,v){return sa.call(this,n,(n==='placeholder'||n==='aria-label'||n==='title')&&typeof v==='string'?tr(v):v)};
+})();
+function applyLangChrome(){
+  document.documentElement.lang=uiLang();
+  document.title=tr('Дневник давления');
+  const h=$('#apptitle');if(h)h.textContent='🩺 Дневник давления';
+  const g=$('#gear');if(g)g.setAttribute('aria-label','Настройки');
+}
+function setUi(u){S.settings.ui=u;S.settings.lang=u==='uk'?'uk-UA':'ru-RU';save()}
+function langPicker(){
+  modal(`<h2>Оберіть мову / Выберите язык</h2><div class="rowflex"><button class="btn big" id="lu">Українська</button><button class="btn big sec" id="lr">Русский</button></div>`,()=>{
+    const next=u=>{setUi(u);whoPicker()};
+    $('#lu').onclick=()=>next('uk');$('#lr').onclick=()=>next('ru');
+  });
+}
+function whoName(){
+  modal(`<h2>Как к вам обращаться?</h2><input class="field" id="wn" placeholder="Например: Анна"><div class="seg" style="margin-top:10px"><button data-g2="f" class="on">Она</button><button data-g2="m">Он</button></div><div class="rowflex" style="margin-top:12px"><button class="btn" id="wok">Готово</button></div>`,()=>{
+    let g='f';const i=$('#wn');i.focus();
+    $$('[data-g2]',$('#modal')).forEach(b=>b.onclick=()=>{g=b.dataset.g2;$$('[data-g2]',$('#modal')).forEach(x=>x.classList.toggle('on',x===b))});
+    $('#wok').onclick=()=>{S.settings.who='other';S.settings.call=i.value.trim();S.settings.gender=g;save();closeModal();render();window.scrollTo(0,0)};
+  });
+}
+function whoPicker(){
+  modal(`<h2>Кто будет вести дневник?</h2><div class="rowflex">${WHOL.map(w=>`<button class="btn sec" data-w="${w[0]}">${w[1]}</button>`).join('')}</div>`,()=>{
+    $$('[data-w]',$('#modal')).forEach(b=>b.onclick=()=>{S.settings.who=b.dataset.w;save();if(b.dataset.w==='other'){whoName();return}closeModal();render();window.scrollTo(0,0)});
+  });
+}
+
+/* ---------- аккаунт и синхронизация (необязательно) ---------- */
+var AUTH=null,_lastSet='',_pushT=null,_syncing=false,_again=false,SYNC={state:'',at:0};
+const ID_URL='/.netlify/identity',API_URL='/api/sync',JH={'Content-Type':'application/json'},FH={'Content-Type':'application/x-www-form-urlencoded'};
+try{AUTH=JSON.parse(localStorage.getItem('bp-auth')||'null')}catch(e){AUTH=null}
+function saveAuth(){try{AUTH?localStorage.setItem('bp-auth',JSON.stringify(AUTH)):localStorage.removeItem('bp-auth')}catch(e){}}
+async function idp(path,opt){
+  let r;try{r=await fetch(ID_URL+path,opt)}catch(e){const er=new Error('net');er.net=1;throw er}
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok){const er=new Error((j&&(j.msg||j.error_description||j.error))||('HTTP '+r.status));er.status=r.status;throw er}
+  return j;
+}
+function setSession(j,email){AUTH={token:j.access_token,refresh:j.refresh_token,exp:Date.now()+((j.expires_in||3600)-60)*1000,email:email||(AUTH&&AUTH.email)||''};saveAuth()}
+async function getToken(){
+  if(!AUTH)return null;
+  if(Date.now()>=AUTH.exp){
+    try{const j=await idp('/token',{method:'POST',headers:FH,body:new URLSearchParams({grant_type:'refresh_token',refresh_token:AUTH.refresh})});setSession(j)}
+    catch(e){if(!e.net&&e.status>=400&&e.status<500){AUTH=null;saveAuth()}return null}
+  }
+  return AUTH&&AUTH.token;
+}
+const acSignup=(email,pw)=>idp('/signup',{method:'POST',headers:JH,body:JSON.stringify({email,password:pw})});
+const acRecover=email=>idp('/recover',{method:'POST',headers:JH,body:JSON.stringify({email})});
+const acVerify=(type,token)=>idp('/verify',{method:'POST',headers:JH,body:JSON.stringify({type,token})});
+async function acLogin(email,pw){const j=await idp('/token',{method:'POST',headers:FH,body:new URLSearchParams({grant_type:'password',username:email,password:pw})});setSession(j,email);AUTH.fresh=true;saveAuth()}
+const acNewPassword=pw=>idp('/user',{method:'PUT',headers:Object.assign({Authorization:'Bearer '+(AUTH&&AUTH.token)},JH),body:JSON.stringify({password:pw})});
+function acErr(e){
+  if(e.net)return 'Не удалось связаться с сервером. Проверьте интернет.';
+  const m=String(e.message||'').toLowerCase();
+  if(m.includes('not confirmed'))return 'Сначала подтвердите почту: откройте письмо и нажмите на ссылку в нём.';
+  if(m.includes('already')||m.includes('registered'))return 'Эта почта уже зарегистрирована. Нажмите «Войти» или «Забыли пароль?».';
+  if(m.includes('password')&&(m.includes('least')||m.includes('short')||m.includes('weak')))return 'Пароль слишком короткий: нужно не меньше 6 символов.';
+  if(e.status===400||e.status===401||m.includes('invalid')||m.includes('no user'))return 'Неверная почта или пароль.';
+  if(e.status===404)return 'Вход не подключён на этом сайте (включите Identity в Netlify).';
+  return 'Не получилось. Попробуйте ещё раз позже.';
+}
+function stampSettings(){const s=Object.assign({},S.settings,{smt:0,fs:0}),sj=JSON.stringify(s);if(_lastSet&&sj!==_lastSet)S.settings.smt=Date.now();_lastSet=sj}
+function snapshot(){const st=Object.assign({},S.settings);delete st.fs;return {entries:S.entries.filter(e=>!e.demo),deleted:S.deleted||{},settings:st,smt:S.settings.smt||0}}
+function persistLocal(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function mergeRemote(r,force){
+  r=r||{};
+  const del=Object.assign({},S.deleted||{});
+  Object.entries(r.deleted||{}).forEach(([id,t])=>{if(!(del[id]>=t))del[id]=t});
+  const m=new Map();
+  S.entries.forEach(e=>m.set(e.id,e));
+  (r.entries||[]).forEach(e=>{if(!e||!e.id)return;const l=m.get(e.id);if(!l||(e.mt||0)>(l.mt||0))m.set(e.id,e)});
+  Object.keys(del).forEach(id=>{const e=m.get(id);if(e&&(e.mt||0)<=del[id])m.delete(id)});
+  const before=S.entries.map(e=>e.id+':'+(e.mt||0)).sort().join(','),list=[...m.values()].sort((a,b)=>a.ts-b.ts);
+  S.entries=list;S.deleted=del;
+  if(r.settings&&(r.smt||0)>0&&(force||(r.smt||0)>(S.settings.smt||0))){const fs=S.settings.fs;S.settings=Object.assign({},DEF,S.settings,r.settings,{fs,smt:r.smt})}
+  else if(!S.settings.smt)S.settings.smt=Date.now();
+  _lastSet='';stampSettings();
+  return before!==list.map(e=>e.id+':'+(e.mt||0)).sort().join(',');
+}
+async function syncNow(){
+  if(!AUTH)return;
+  if(_syncing){_again=true;return}
+  _syncing=true;SYNC.state='sync';paintSync();let changed=false;
+  try{
+    const tok=await getToken();if(!tok){SYNC.state='auth';return}
+    const H={Authorization:'Bearer '+tok};
+    const g=await fetch(API_URL,{headers:H,cache:'no-store'});
+    if(g.status===401){SYNC.state='auth';return}
+    if(!g.ok)throw new Error('HTTP '+g.status);
+    changed=mergeRemote(await g.json(),!!(AUTH&&AUTH.fresh));persistLocal();
+    const p=await fetch(API_URL,{method:'PUT',headers:Object.assign({},H,JH),body:JSON.stringify(snapshot())});
+    if(!p.ok)throw new Error('HTTP '+p.status);
+    SYNC={state:'ok',at:Date.now()};
+    if(AUTH&&AUTH.fresh){delete AUTH.fresh;saveAuth()}
+  }catch(e){SYNC.state=(e&&e.name==='TypeError')?'offline':'err'}
+  finally{
+    _syncing=false;
+    if(changed&&tab!=='rec'&&!$('#modal').classList.contains('show'))render();else paintSync();
+    if(_again){_again=false;schedulePush()}
+  }
+}
+function schedulePush(){if(!AUTH)return;clearTimeout(_pushT);_pushT=setTimeout(syncNow,1500)}
+window.addEventListener('online',()=>syncNow());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+function syncText(){
+  const s=SYNC.state;
+  if(s==='sync')return 'Синхронизирую…';
+  if(s==='ok')return 'Синхронизировано в '+tstr(new Date(SYNC.at))+' ✓';
+  if(s==='offline')return 'Нет связи с сервером. Записи сохранены на устройстве и отправятся позже.';
+  if(s==='auth')return 'Нужно войти заново.';
+  if(s==='err')return 'Не удалось синхронизировать. Записи на устройстве целы. Попробуйте позже.';
+  return 'Записи синхронизируются автоматически.';
+}
+function paintSync(){const el=$('#syncstat');if(el)el.textContent=syncText()}
+function acctCard(){
+  if(AUTH)return `<section class="card"><h3>Аккаунт</h3><div>Вы вошли как <b>${esc(AUTH.email)}</b></div><div class="hint" id="syncstat">${syncText()}</div>
+   <div class="rowflex" style="margin-top:8px"><button class="btn sm" id="syncnow">Синхронизировать сейчас</button><button class="btn sm sec" id="logout">Выйти</button></div>
+   <div style="margin-top:8px"><button class="btn sm ghost" id="delcloud">Удалить мои данные с сервера</button></div></section>`;
+  return `<section class="card"><h3>Аккаунт (по желанию)</h3><div class="hint">Войдите, чтобы записи сохранялись на сервере и были на всех ваших устройствах. Без входа приложение работает как раньше: записи хранятся только на этом устройстве.</div>
+   <input class="field" id="aemail" type="email" autocomplete="email" placeholder="Электронная почта" style="margin-top:8px">
+   <input class="field" id="apass" type="password" autocomplete="current-password" placeholder="Пароль (не меньше 6 символов)" style="margin-top:8px">
+   <label class="agree"><input type="checkbox" id="aok"> Я разрешаю хранить мои записи на сервере (их вижу только я)</label>
+   <div class="rowflex" style="margin-top:8px"><button class="btn sm" id="alogin">Войти</button><button class="btn sm sec" id="asignup">Создать аккаунт</button></div>
+   <div style="margin-top:8px"><button class="btn sm ghost" id="aforgot">Забыли пароль?</button></div><div class="hint" id="amsg"></div></section>`;
+}
+function bindAcct(){
+  const msg=t=>{const m=$('#amsg');if(m)m.textContent=t};
+  const sn=$('#syncnow');if(sn)sn.onclick=()=>syncNow();
+  const lo=$('#logout');if(lo)lo.onclick=()=>{AUTH=null;saveAuth();SYNC={state:'',at:0};toast('Вы вышли');render()};
+  const dc=$('#delcloud');if(dc)dc.onclick=()=>confirmBox('Удалить все ваши записи с сервера? На этом устройстве они останутся. Вы выйдете из аккаунта.','Удалить',async()=>{
+    try{const tok=await getToken();const r=await fetch(API_URL,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});if(!r.ok)throw 0;AUTH=null;saveAuth();toast('Данные на сервере удалены');render()}catch(e){toast('Не получилось удалить. Попробуйте позже.')}});
+  const al=$('#alogin');if(!al)return;
+  const cred=()=>{const e=$('#aemail').value.trim(),p=$('#apass').value;if(!e||!p){msg('Введите почту и пароль.');return null}return [e,p]};
+  al.onclick=async()=>{const c=cred();if(!c)return;msg('Входим…');try{await acLogin(c[0],c[1]);toast('Вы вошли ✓');SYNC={state:'sync',at:0};render();syncNow()}catch(e){msg(acErr(e))}};
+  $('#asignup').onclick=async()=>{const c=cred();if(!c)return;if(!$('#aok').checked){msg('Поставьте галочку согласия.');return}msg('Создаём аккаунт…');try{await acSignup(c[0],c[1]);msg('Готово! Мы отправили письмо: откройте его и нажмите на ссылку, чтобы подтвердить почту. Потом нажмите «Войти».')}catch(e){msg(acErr(e))}};
+  $('#aforgot').onclick=async()=>{const e=$('#aemail').value.trim();if(!e){msg('Введите почту, на которую зарегистрированы.');return}try{await acRecover(e);msg('Письмо для смены пароля отправлено. Проверьте почту (и папку «Спам»).')}catch(er){msg(acErr(er))}};
+}
+function newPassBox(){
+  modal(`<h2>Новый пароль</h2><input class="field" id="np" type="password" autocomplete="new-password" placeholder="Не меньше 6 символов"><div class="hint" id="npm"></div><div class="rowflex" style="margin-top:12px"><button class="btn" id="npok">Сохранить пароль</button></div>`,()=>{
+    $('#npok').onclick=async()=>{const p=$('#np').value;if(p.length<6){$('#npm').textContent='Пароль слишком короткий: нужно не меньше 6 символов.';return}
+      try{await acNewPassword(p);closeModal();toast('Пароль изменён ✓');tab='set';render();syncNow()}catch(e){$('#npm').textContent=acErr(e)}};
+  });
+}
+async function handleAuthHash(){
+  const m=(location.hash||'').match(/(confirmation_token|recovery_token)=([^&]+)/);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  try{
+    const j=await acVerify(m[1]==='confirmation_token'?'signup':'recovery',m[2]);
+    if(j&&j.access_token){setSession(j,(j.user&&j.user.email)||'');AUTH.fresh=true;saveAuth()}
+    if(m[1]==='recovery_token'){newPassBox()}
+    else{toast(AUTH?'Почта подтверждена ✓ Вы вошли.':'Почта подтверждена ✓ Теперь войдите.');tab='set';render();syncNow()}
+  }catch(e){toast('Ссылка устарела. Запросите письмо заново.')}
+}
+
+/* ---- PWA: офлайн и установка на главный экран ---- */
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){
+  window.addEventListener('load',()=>{try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}});
+}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+load();stampSettings();render();if(!S.settings.ui)langPicker();handleAuthHash();if(AUTH)syncNow();
+window.addEventListener('hashchange',handleAuthHash);
+</script>
+</body>
+</html>
